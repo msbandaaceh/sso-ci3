@@ -5,9 +5,9 @@
  * @property CI_Input $input
  * @property CI_Model $model
  * @property ModelPegawai $pegawai
- * @property CI_Model $jabatan
- * @property CI_Model $pangkat
- * @property CI_Model $pegawai
+ * @property ModelJabatan $jabatan
+ * @property ModelPangkat $pangkat
+ * @property ModelPegawai $pegawai
  * @property CI_Model $notif
  * @property CI_Upload $upload
  * @property CI_Encryption $encryption
@@ -21,12 +21,8 @@ class HalamanPegawai extends CI_Controller
     {
         parent::__construct();
 
-        $this->load->model('pengaturan/ModelPlh', 'plh');
         $this->load->model('pengaturan/ModelPegawai', 'pegawai');
-        $this->load->model('pengaturan/ModelUser', 'user');
         $this->load->model('ModelJabatan', 'jabatan');
-        $this->load->model('ModelPangkat', 'pangkat');
-        $this->load->model('ModelUtama', 'model');
         $this->load->model('ModelNotifikasi', 'notif');
         $this->load->library('image_lib');
         $token = $this->input->cookie('sso_token');
@@ -52,109 +48,149 @@ class HalamanPegawai extends CI_Controller
         $this->load->view('halamanpegawai/lis_pegawai');
     }
 
-    public function show()
+    public function simpan()
     {
+        if (!$this->validasiPegawai()) {
+            return $this->jsonGagal('Tidak Berhasil:<br/>' . validation_errors());
+        }
+
         $id = $this->encryption->decrypt(base64_decode($this->input->post('id')));
+        $input = $this->ambilInputPegawai();
 
-        $queryJabatan = $this->jabatan->pilih_jabatan();
-        $jabatan = array();
-        $jabatan['0'] = "Pilih Jabatan";
-        foreach ($queryJabatan->result() as $row) {
-            $jabatan[$row->id] = $row->nama_jabatan;
-        }
-+
-        $queryGolongan = $this->pangkat->pilih_pangkat();
-        $golongan = array();
-        $golongan['0'] = "Pilih Pangkat Golongan";
-        foreach ($queryGolongan->result() as $row) {
-            $golongan[$row->id] = $row->golongan . " | " . $row->pangkat;
+        if (!$id && $this->isPegawaiDuplikat($input['nip'], $input['nohp'])) {
+            return $this->jsonGagal('Pegawai sudah terdaftar, atau nomor hp sudah digunakan, cek kembali daftar pegawai');
         }
 
-        $queryJenis = $this->pegawai->jenis_pegawai();
-        $jenis = array();
-        $jenis['0'] = "Pilih Jenis Pegawai";
-        foreach ($queryJenis->result() as $row) {
-            $jenis[$row->id] = $row->group_jabatan;
+        $foto = $this->uploadFoto();
+        if ($foto === false) {
+            return $this->jsonGagal('Upload Foto Gagal: ' . $this->upload->display_errors());
+        }
+        if ($foto) {
+            $input['foto'] = $foto;
         }
 
-        $blok = array('2' => "Pilih Status Pegawai", '1' => 'Aktif', '0' => 'Tidak Aktif');
-        $jk = array('0' => "Pilih Jenis Kelamin Pegawai", '1' => 'Pria', '2' => 'Wanita');
+        if ($this->isJabatanStrukturalTerisi($input['jabatan_id'], $id, $input['status_pegawai'])) {
+            return $this->jsonGagal('Ada Pegawai Aktif Menjabat Jabatan Yang Anda Pilih, Silakan Cek Kembali');
+        }
 
-        $nip = "";
-        $nama_gelar = "";
-        $nama = "";
-        $alamat = "";
-        $jab_id = "";
-        $nohp = "";
-        $ket = "";
-        $gol_id = "";
-        $foto = "";
-        $tmt = "";
-        $ttd = "";
-
-        if ($id == '-1') {
-            $id = '';
-            $judul = "TAMBAH DATA PEGAWAI";
-            $queryGolongan = $this->pangkat->pilih_pangkat();
-            $golongan = array();
-            $golongan['0'] = "Pilih Pangkat Golongan";
-            foreach ($queryGolongan->result() as $row) {
-                $golongan[$row->id] = $row->golongan . " | " . $row->pangkat;
-            }
-            $golongan = form_dropdown('pangkat', $golongan, '', 'class="form-select" id="pangkat"');
-            $jabatan = form_dropdown('jabatan', $jabatan, '', 'class="form-select" id="jabatan"');
-            $aktif = form_dropdown('stat', $blok, '', 'class="form-select" id="aktif"');
-            $jenis = form_dropdown('jenis', $jenis, '', 'class="form-select" id="jenis"');
-            $jk_peg = form_dropdown('jk', $jk, '', 'class="form-select" id="jk"');
+        if ($id) {
+            $input += ['diperbaharui_oleh' => $this->session->userdata('fullname'), 'diperbaharui_tanggal' => date('Y-m-d H:i:s')];
+            $this->kirimNotifPerubahanStatus($id, $input['status_pegawai']);
+            $simpan = $this->pegawai->update_pegawai($input, $id);
+            $pesan = 'Pegawai Berhasil di Perbarui';
         } else {
-            $judul = "EDIT DATA PEGAWAI";
-            $queryPegawai = $this->model->get_seleksi('v_pegawai', 'id', $id);
-            $nip = $queryPegawai->row()->nip;
-            $nama_gelar = $queryPegawai->row()->nama_gelar;
-            $nama = $queryPegawai->row()->nama;
-            $alamat = $queryPegawai->row()->alamat;
-            $nohp = $queryPegawai->row()->nohp;
-            $ket = $queryPegawai->row()->ket;
-            $jab_id = $queryPegawai->row()->jab_id;
-            $gol_id = $queryPegawai->row()->gol_id;
-            $stat = $queryPegawai->row()->status_pegawai;
-            $grup = $queryPegawai->row()->id_grup;
-            $foto = $queryPegawai->row()->foto;
-            $ttd = $queryPegawai->row()->ttd;
-            $tmt = $queryPegawai->row()->tmt;
-            $jenkel = $queryPegawai->row()->jk;
-            $jabatan = form_dropdown('jabatan', $jabatan, $jab_id, 'class="form-select" id="jabatan"');
-            $golongan = form_dropdown('pangkat', $golongan, $gol_id, 'class="form-select" id="pangkat"');
-            $aktif = form_dropdown('stat', $blok, $stat, 'class="form-select" id="aktif"');
-            $jenis = form_dropdown('jenis', $jenis, $grup, 'class="form-select" id="jenis"');
-            $jk_peg = form_dropdown('jk', $jk, $jenkel, 'class="form-select" id="jk"');
+            $input += ['diinput_oleh' => $this->session->userdata('fullname'), 'diinput_tanggal' => date('Y-m-d H:i:s')];
+            $simpan = $this->pegawai->tambah_pegawai($input);
+            $pesan = 'Pegawai Berhasil di Tambahkan';
         }
 
-        echo json_encode(
-            array(
-                'st' => 1,
-                'judul' => $judul,
-                'id' => $id,
-                'nip' => $nip,
-                'nama_gelar' => $nama_gelar,
-                'nama' => $nama,
-                'alamat' => $alamat,
-                'nohp' => $nohp,
-                'ket' => $ket,
-                'foto' => $foto,
-                'ttd' => $ttd,
-                'tmt' => $tmt,
-                'jk' => $jk_peg,
-                'aktif' => $aktif,
-                'jenis' => $jenis,
-                'jabatan' => $jabatan,
-                'pangkat' => $golongan
-            )
-        );
+        return $simpan == 1
+            ? $this->jsonSukses($pesan)
+            : $this->jsonGagal('Gagal Simpan, ' . $simpan);
+    }
+
+    private function isPegawaiDuplikat($nip, $nohp)
+    {
+        $cek = $nip
+            ? $this->pegawai->get_data_pegawai_by_nip($nip)
+            : $this->pegawai->get_data_pegawai_by_nohp($nohp);
+
+        return $cek->num_rows() > 0;
+    }
+
+    private function isJabatanStrukturalTerisi($jabatanId, $idPegawai = null, $stat = '1')
+    {
+        // Kalo update tapi statusnya non-aktif, gak perlu cek, dia gak ngerebut jabatan
+        if ($idPegawai && $stat != '1') {
+            return false;
+        }
+
+        $strukturalIds = array_column($this->jabatan->get_jabatan_struktural(), 'id');
+        if (!in_array($jabatanId, $strukturalIds)) {
+            return false;
+        }
+
+        return $idPegawai
+            ? $this->pegawai->cek_jabatan_pegawai($jabatanId, $idPegawai)->num_rows() > 0
+            : $this->pegawai->cek_jabatan_baru_pegawai($jabatanId)->num_rows() > 0;
+    }
+
+    private function uploadFoto()
+    {
+        if (empty($_FILES['foto']['name'])) {
+            return null; // Gak upload, bukan error
+        }
+
+        $config = [
+            'upload_path' => 'assets/dokumen/foto/',
+            'allowed_types' => 'png',
+            'max_size' => 1024 * 5,
+            'encrypt_name' => FALSE
+        ];
+
+        $this->load->library('upload');
+        $this->upload->initialize($config);
+
+        if (!$this->upload->do_upload('foto')) {
+            return false;
+        }
+
+        $data = $this->upload->data();
+        $pngPath = 'assets/dokumen/foto/' . $data['file_name'];
+        $webpPath = 'assets/dokumen/foto/' . pathinfo($data['file_name'], PATHINFO_FILENAME) . '.webp';
+
+        // Convert ke WebP + hapus PNG asli
+        $img = imagecreatefrompng($pngPath);
+        imagewebp($img, $webpPath);
+        imagedestroy($img);
+        unlink($pngPath);
+
+        // Resize 100x100
+        $this->load->library('image_lib', [
+            'image_library' => 'gd2',
+            'source_image' => $webpPath,
+            'maintain_ratio' => TRUE,
+            'width' => 100,
+            'height' => 100
+        ]);
+        $this->image_lib->resize();
+
+        return $webpPath;
+    }
+
+    private function kirimNotifPerubahanStatus($id, $statBaru)
+    {
+        $cur = $this->pegawai->get_pegawai_by('id', $id)->row()->status_pegawai;
+        if ($cur == $statBaru)
+            return;
+
+        $pesan = $statBaru == '0'
+            ? 'Anda telah diberhentikan sebagai pengguna LITERASI MS BANDA ACEH karena Mutasi/Pensiun. Terima Kasih atas Pengabdian, sampai jumpa di lain hari.'
+            : 'Anda telah diaktifkan kembali sebagai pengguna LITERASI MS BANDA ACEH. Selamat datang kembali, mari berjuang bersama.';
+
+        $this->notif->tambahNotif([
+            'jenis_pesan' => 'user',
+            'id_pemohon' => $this->session->userdata('userid'),
+            'pesan' => $pesan,
+            'id_tujuan' => $id,
+            'created_by' => $this->session->userdata('fullname'),
+            'created_on' => date('Y-m-d H:i:s')
+        ], 'sys_notif');
+    }
+
+    private function jsonSukses($pesan)
+    {
+        echo json_encode(['success' => true, 'pesan' => $pesan]);
         return;
     }
 
-    public function simpan()
+    private function jsonGagal($pesan)
+    {
+        echo json_encode(['success' => false, 'pesan' => $pesan]);
+        return;
+    }
+
+    private function validasiPegawai()
     {
         $this->form_validation->set_rules('nip', 'NIP', 'trim|max_length[18]');
         $this->form_validation->set_rules('nama_gelar', 'Nama Dengan Gelar', 'trim|required|max_length[75]');
@@ -165,205 +201,33 @@ class HalamanPegawai extends CI_Controller
         $this->form_validation->set_rules('nohp', 'Nomor HP', 'trim|required|max_length[15]');
         $this->form_validation->set_rules('stat', 'Status Pegawai', 'trim|required');
         $this->form_validation->set_rules('jenis', 'Jenis Pegawai', 'trim|required');
-
         $this->form_validation->set_message(['required' => '%s Tidak Boleh Kosong', 'max_length' => '%s Tidak Boleh Melebihi %s Karakter']);
 
-        if ($this->form_validation->run() == FALSE) {
-            echo json_encode(array('success' => false, 'pesan' => 'Tidak Berhasil:<br/>' . validation_errors()));
-            return;
-        }
+        return $this->form_validation->run();
+    }
 
-        $id = $this->encryption->decrypt(base64_decode($this->input->post('id')));
-        $nip = $this->input->post('nip') ? $this->input->post('nip') : null;
-        $nama_gelar = $this->input->post('nama_gelar');
-        $nama = $this->input->post('nama');
-        $pangkat = $this->input->post('pangkat');
-        $jabatan = $this->input->post('jabatan');
-        $alamat = $this->input->post('alamat') ? $this->input->post('alamat') : null;
-        $ket = $this->input->post('ket') ? $this->input->post('ket') : null;
-        $nohp = $this->input->post('nohp');
-        $stat = $this->input->post('stat');
-        $jenis = $this->input->post('jenis') ? $this->input->post('jenis') : null;
-        $tmt = $this->input->post('tmt') ? $this->input->post('tmt') : null;
-        $jk = $this->input->post('jk') ? $this->input->post('jk') : null;
-
-        if (!$id) {
-            if ($nip != null) {
-                $cekPegawaiExist = $this->model->get_seleksi('v_pegawai', 'nip', $nip);
-            } else {
-                $cekPegawaiExist = $this->model->get_seleksi('v_pegawai', 'nohp', $nohp);
-            }
-
-            if ($cekPegawaiExist->num_rows() > 0) {
-                echo json_encode(array('success' => false, 'pesan' => 'Pegawai sudah terdaftar, atau nomor hp sudah digunakan, cek kembali daftar pegawai'));
-                return;
-            }
-        }
-
-        // Konfigurasi untuk upload foto
-        $config_foto['upload_path'] = 'assets/dokumen/foto/';
-        $config_foto['allowed_types'] = 'png';
-        $config_foto['max_size'] = 1024 * 5;
-        $config_foto['encrypt_name'] = FALSE;
-
-        $this->load->library('upload');
-
-        // Inisialisasi variabel file path
-        $file_path_foto = '';
-
-        // Upload foto jika ada
-        if (!empty($_FILES['foto']['name'])) {
-            $this->upload->initialize($config_foto);
-            if (!$this->upload->do_upload('foto')) {
-                $raw = $this->upload->display_errors();
-                $errors = 'Upload Foto Gagal: ' . ($raw ?: 'Unknown error');
-                echo json_encode(array('success' => false, 'pesan' => $errors));
-                return;
-            } else {
-                $data = $this->upload->data();
-                $file_path_foto = 'assets/dokumen/foto/' . $data['file_name'];
-
-                // Konversi ke WebP
-                $webp_path = 'assets/dokumen/foto/' . pathinfo($data['file_name'], PATHINFO_FILENAME) . '.webp';
-                $source_image = imagecreatefrompng($file_path_foto);
-                imagewebp($source_image, $webp_path);
-                imagedestroy($source_image);
-                unlink($file_path_foto);
-                $file_path_foto = $webp_path;
-
-                // Resize foto
-                $resize_config['image_library'] = 'gd2';
-                $resize_config['source_image'] = $file_path_foto;
-                $resize_config['maintain_ratio'] = TRUE;
-                $resize_config['width'] = 100;
-                $resize_config['height'] = 100;
-
-                $this->load->library('image_lib', $resize_config);
-                $this->image_lib->resize();
-            }
-        }
-
-        if (empty($file_path_foto)) {
-            $dataPegawai = array(
-                'nip' => $nip,
-                'nama_gelar' => $nama_gelar,
-                'nama' => $nama,
-                'golongan_id' => $pangkat,
-                'jabatan_id' => $jabatan,
-                'alamat' => $alamat,
-                'keterangan' => $ket,
-                'nohp' => $nohp,
-                'tmt' => $tmt,
-                'jk' => $jk,
-                'status_pegawai' => $stat,
-                'jenis_pegawai' => $jenis
-            );
-        } else {
-            $dataPegawai = array(
-                'nip' => $nip,
-                'nama_gelar' => $nama_gelar,
-                'nama' => $nama,
-                'golongan_id' => $pangkat,
-                'jabatan_id' => $jabatan,
-                'alamat' => $alamat,
-                'keterangan' => $ket,
-                'nohp' => $nohp,
-                'tmt' => $tmt,
-                'jk' => $jk,
-                'status_pegawai' => $stat,
-                'foto' => $file_path_foto,
-                'jenis_pegawai' => $jenis
-            );
-        }
-
-        if ($id) {
-            $queryStruktural = $this->jabatan->get_jabatan_struktural();
-            foreach ($queryStruktural as $item) {
-                $str[] = $item->id;
-            }
-            if (in_array($jabatan, $str) && $stat == '1') {
-                $cekJabatan = $this->pegawai->cek_jabatan_pegawai($jabatan, $id)->num_rows();
-            } else {
-                $cekJabatan = 0;
-            }
-
-            #die(var_dump($cekJabatan));
-            if ($cekJabatan > 0) {
-                $querySimpan = "Ada Pegawai Aktif Menjabat Jabatan Yang Anda Pilih, Silakan Cek Kembali";
-            } else {
-                $dataPegawai += array(
-                    'diperbaharui_oleh' => $this->session->userdata('fullname'),
-                    'diperbaharui_tanggal' => date('Y-m-d H:i:s')
-                );
-                $queryPegawai = $this->model->get_seleksi('pegawai', 'id', $id);
-                $cur_stat = $queryPegawai->row()->status_pegawai;
-                //die(var_dump($cur_stat . ' & ' . $stat));
-                if ($cur_stat != $stat) {
-                    if ($stat == '0') {
-                        $dataNotif = array(
-                            'jenis_pesan' => 'user',
-                            'id_pemohon' => $this->session->userdata("userid"),
-                            'pesan' => 'Anda telah diberhentikan sebagai pengguna LITERASI MS BANDA ACEH karena Mutasi/Pensiun. Terima Kasih atas Pengabdian, sampai jumpa di lain hari.',
-                            'id_tujuan' => $id,
-                            'created_by' => $this->session->userdata('fullname'),
-                            'created_on' => date('Y-m-d H:i:s')
-                        );
-                    } else {
-                        $dataNotif = array(
-                            'jenis_pesan' => 'user',
-                            'id_pemohon' => $this->session->userdata("userid"),
-                            'pesan' => 'Anda telah diaktifkan kembali sebagai pengguna LITERASI MS BANDA ACEH. Selamat datang kembali, mari berjuang bersama.',
-                            'id_tujuan' => $id,
-                            'created_by' => $this->session->userdata('fullname'),
-                            'created_on' => date('Y-m-d H:i:s')
-                        );
-                    }
-
-                    $this->notif->tambahNotif($dataNotif, 'sys_notif');
-                }
-
-                $querySimpan = $this->model->pembaharuan_data('pegawai', $dataPegawai, 'id', $id);
-            }
-        } else {
-            $queryStruktural = $this->jabatan->get_jabatan_struktural();
-            foreach ($queryStruktural as $item) {
-                $str[] = $item->id;
-            }
-            if (in_array($jabatan, $str)) {
-                $cekJabatan = $this->pegawai->cek_jabatan_baru_pegawai($jabatan)->num_rows();
-            } else {
-                $cekJabatan = 0;
-            }
-
-            //die(var_dump($cekJabatan->num_rows()));
-            if ($cekJabatan > 0) {
-                $querySimpan = "Ada Pegawai Aktif Menjabat Jabatan Yang Anda Pilih, Silakan Cek Kembali";
-            } else {
-                $dataPegawai += array(
-                    'diinput_oleh' => $this->session->userdata('fullname'),
-                    'diinput_tanggal' => date('Y-m-d H:i:s')
-                );
-
-                $querySimpan = $this->pegawai->tambah_pegawai($dataPegawai);
-            }
-        }
-
-        if ($querySimpan == 1) {
-            if ($id) {
-                echo json_encode(array('success' => true, 'pesan' => 'Pegawai Berhasil di Perbarui'));
-            } else {
-                echo json_encode(array('success' => true, 'pesan' => 'Pegawai Berhasil di Tambahkan'));
-            }
-        } else {
-            echo json_encode(array('success' => false, 'pesan' => 'Gagal Simpan, ' . $querySimpan));
-        }
-        return;
+    private function ambilInputPegawai()
+    {
+        return [
+            'nip' => $this->input->post('nip') ?: null,
+            'nama_gelar' => $this->input->post('nama_gelar'),
+            'nama' => $this->input->post('nama'),
+            'golongan_id' => $this->input->post('pangkat'),
+            'jabatan_id' => $this->input->post('jabatan'),
+            'alamat' => $this->input->post('alamat') ?: null,
+            'keterangan' => $this->input->post('ket') ?: null,
+            'nohp' => $this->input->post('nohp'),
+            'tmt' => $this->input->post('tmt') ?: null,
+            'jk' => $this->input->post('jk') ?: null,
+            'status_pegawai' => $this->input->post('stat'),
+            'jenis_pegawai' => $this->input->post('jenis') ?: null,
+        ];
     }
 
     public function detail_pegawai()
     {
         $data = $this->pegawai->get_seleksi_pegawai();
-        
+
         $this->load->view('header', $data);
         $this->load->view('halamanpegawai/detail_pegawai', $data);
         $this->load->view('footer', $data);

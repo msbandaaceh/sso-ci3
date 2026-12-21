@@ -46,7 +46,7 @@ $config['encryption_key'] = env('ENCRYPTION_KEY');
 $config['sess_driver'] = 'files';
 $config['sess_cookie_name'] = env('COOKIE_NAME');
 $config['sess_samesite'] = 'Lax';
-$config['sess_expiration'] = 7200;
+$config['sess_expiration'] = 1800;
 $config['sess_save_path'] = NULL;
 $config['sess_match_ip'] = FALSE;
 $config['sess_time_to_update'] = 300;
@@ -77,6 +77,9 @@ $config['proxy_ips'] = '';
 $config['jwt_key'] = env('JWT_KEY');
 $config['jwt_issuer'] = env('JWT_ISSUER');
 $config['jwt_expire_time'] = env('JWT_EXPIRE_TIME');
+// Tier 2 — durasi token (detik): access pendek (revocable cepat), refresh panjang (rotasi).
+$config['jwt_access_expire']  = (int) env('JWT_ACCESS_EXPIRE', 1800);   // 15 menit
+$config['jwt_refresh_expire'] = (int) env('JWT_REFRESH_EXPIRE', 86400 * 8); // 8 jam
 
 $config['api_key'] = env('API_KEY');
 $config['api_izincuti'] = env('API_IZINCUTI');

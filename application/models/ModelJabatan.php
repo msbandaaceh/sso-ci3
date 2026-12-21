@@ -20,7 +20,7 @@ class ModelJabatan extends CI_Model
             );
             $this->db->insert('sys_audittrail', $data);
         } catch (Exception $e) {
-
+            return $e;
         }
     }
 
@@ -42,6 +42,16 @@ class ModelJabatan extends CI_Model
         try {
             $this->db->order_by('id');
             $this->db->where('id > 0');
+            return $this->db->get('ref_jabatan');
+        } catch (Exception $e) {
+            return $e;
+        }
+    }
+
+    public function get_seleksi_jabatan($id)
+    {
+        try {
+            $this->db->where('id', $id);
             return $this->db->get('ref_jabatan');
         } catch (Exception $e) {
             return $e;

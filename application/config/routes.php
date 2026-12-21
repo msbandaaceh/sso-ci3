@@ -49,6 +49,7 @@ $route['ticketing_export_pdf'] = 'HalamanTicketing/export_pdf';
 
 $route['edit_plh'] = 'HalamanPengaturan/edit_plh';
 $route['edit_mpp'] = 'HalamanPengaturan/edit_mpp';
+$route['edit_client'] = 'HalamanPengaturan/edit_client';
 
 $route['hapus_plh/(:any)'] = 'HalamanPengaturan/hapus_plh/$1';
 $route['hapus_plh_js'] = 'HalamanPengaturan/hapus_plh_js';
@@ -74,6 +75,10 @@ $route['api_get_seleksi2']['get'] = 'apiclient/get_data_seleksi2';
 $route['api_simpan_data']['post'] = 'apiclient/simpan_data';
 $route['api/pegawai/(:num)']['get'] = 'apiclient/get_pegawai_by_id/$1';
 $route['api/pegawai']['get'] = 'apiclient/get_all_pegawai';
+
+// Tier 2 — endpoint token SSO (introspection, refresh, revoke/logout terpusat)
+$route['api/refresh_token']['post'] = 'api/refresh_token';
+$route['api/revoke']['post'] = 'api/revoke';
 
 $route['generate_qrcode'] = 'HalamanPengaturan/generate_qrcode';
 $route['generate_qrcode_pegawai'] = 'HalamanPengaturan/generate_qrcode_pegawai';

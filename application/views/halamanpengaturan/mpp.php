@@ -29,7 +29,7 @@
                         if ($plt != '1') {
                             ?>
                             <li class="nav-item">
-                                <a class="nav-link" href="<?= site_url('user'); ?>" data-loader><i class="bx bx-bell me-1"></i>
+                                <a class="nav-link" href="<?= site_url('user'); ?>" data-loader><i class="bx bx-user-circle me-1"></i>
                                     Data User</a>
                             </li>
                             <?php
@@ -47,10 +47,13 @@
                                 Pengaturan Aplikasi</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link active"><i class="bx bx-bell me-1"></i>
+                            <a class="nav-link active"><i class="bx bx-building me-1"></i>
                                 Pengaturan MPP</a>
                         </li>
-
+                        <li class="nav-item">
+                            <a class="nav-link" href="<?= site_url('client'); ?>" data-loader><i class="bx bx-list-check me-1"></i>
+                                Pengaturan Aplikasi Client</a>
+                        </li>
                         <?php
                     }
                     ?>
@@ -130,7 +133,7 @@
     </div>
     <!-- Content wrapper -->
 
-    <!-- Modal Tambah/Edit Plh -->
+    <!-- Modal Tambah/Edit Petugas MPP -->
     <div class="modal fade" id="mppModal" data-bs-backdrop="static">
         <div class="modal-dialog modal-lg">
             <form method="POST" id="formPegawaiMPP" action="<?= site_url('simpan_mpp') ?>" class="modal-content"

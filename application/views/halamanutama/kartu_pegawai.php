@@ -23,6 +23,7 @@
             justify-content: center;
             align-items: center;
             min-height: 100vh;
+            flex-direction: column;
         }
 
         .profile-card {
@@ -66,6 +67,48 @@
             border-radius: 20px;
             margin-top: 12px;
         }
+
+        /* Button Baru */
+        .btn-container {
+            display: flex;
+            gap: 12px;
+            max-width: 600px;
+            width: 100%;
+            margin-top: 16px;
+        }
+
+        .btn {
+            flex: 1;
+            display: block;
+            text-align: center;
+            text-decoration: none;
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .btn-primary {
+            background: #007bff;
+            color: white;
+            box-shadow: 0 4px 12px rgba(0, 123, 255, 0.25);
+        }
+
+        .btn-primary:hover {
+            background: #0069d9;
+        }
+
+        .btn-outline {
+            background: white;
+            color: #333;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e0e0e0;
+        }
+
+        .btn-outline:hover {
+            background: #f8f9fa;
+        }
     </style>
 </head>
 
@@ -83,6 +126,11 @@
         <div class="profile-nip">NIP: <?= $nip ?></div>
         <div class="profile-jabatan"><?= $jabatan ?></div>
         <div class="badge">Profil Pegawai</div>
+    </div>
+
+    <div class="btn-container">
+        <a href="https://simari.mahkamahagung.go.id/cek_tte" target="_blank" rel="noopener" class="btn btn-primary">Cek TTE SIMARI</a>
+        <a href="https://tte.komdigi.go.id/verifyPDF" target="_blank" rel="noopener" class="btn btn-outline">Verifikasi PDF Komdigi</a>
     </div>
 </body>
 

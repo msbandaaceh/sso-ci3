@@ -53,7 +53,7 @@ class HalamanUser extends CI_Controller
     {
         $id = $this->input->post('id');
 
-        $queryPegawai = $this->model->get_seleksi('pegawai', 'id', $id);
+        $queryPegawai = $this->pegawai->get_pegawai_by('id', $id);
         $nip = $queryPegawai->row()->nip;
 
         echo json_encode(
@@ -85,10 +85,6 @@ class HalamanUser extends CI_Controller
 
         $blok = array('2' => "Pilih", '1' => 'Ya', '0' => 'Tidak');
 
-        $username = "";
-        $email = "";
-        $password = "";
-
         if ($id == '-1') {
             $id = '';
             $judul = "TAMBAH DATA PENGGUNA";
@@ -114,9 +110,9 @@ class HalamanUser extends CI_Controller
             array(
                 'st' => 1,
                 'judul' => $judul,
-                'username' => $username,
-                'password' => $password,
-                'email' => $email,
+                'username' => $username || '',
+                'password' => $password || '',
+                'email' => $email || '',
                 'id' => $id,
                 'blok' => $aktif,
                 'pegawai' => $pegawai,
@@ -256,7 +252,7 @@ class HalamanUser extends CI_Controller
 
         $resetPengguna = $this->user->reset_perangkat($dataPengguna, $idDecrypt);
         if ($resetPengguna) {
-            $pegawai_id = $this->model->get_seleksi('v_users', 'userid', $idDecrypt)->row()->pegawai_id;
+            $pegawai_id = $this->user->get_user_data($idDecrypt)->row()->pegawai_id;
 
             $dataNotif = array(
                 'jenis_pesan' => 'reset_perangkat',

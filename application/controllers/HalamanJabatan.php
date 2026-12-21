@@ -4,8 +4,8 @@ defined('BASEPATH') or exit('No direct script access allowed');
 /**
  * @property CI_Config $config
  * @property CI_Input $input
- * @property CI_Model $model
- * @property CI_Model $jabatan
+ * @property ModelUtama $model
+ * @property ModelJabatan $jabatan
  * @property CI_URI $uri
  * @property CI_Encryption $encryption
  * @property CI_Session $session
@@ -20,17 +20,17 @@ class HalamanJabatan extends CI_Controller
 
         $this->load->model('ModelJabatan', 'jabatan');
         $this->load->model('ModelUtama', 'model');
-        
+
         // Hanya cek cookie jika user belum login
         // Jika user sudah login, session tetap dipertahankan
         $token = $this->input->cookie('sso_token');
         $logged_in = $this->session->userdata('logged_in');
-        
+
         // Hanya destroy session jika tidak ada token DAN user belum login
         if (!$token && !$logged_in) {
             $this->session->sess_destroy();
         }
-        
+
         if (!$this->session->userdata('logged_in')) {
             redirect('keluar');
         }
@@ -62,44 +62,35 @@ class HalamanJabatan extends CI_Controller
         }
 
         $id = $this->input->post('id');
-        $nama_jabatan = strtoupper($this->input->post('nama_jabatan'));
-        $struktural = $this->input->post('struktural');
-        $role = $this->input->post('peran');
+
+        // 1 array doang, gak duplikat lagi
+        $data = [
+            'nama_jabatan' => ucwords(strtolower(trim($this->input->post('nama_jabatan')))),
+            'struktural' => $this->input->post('struktural'),
+            'role' => $this->input->post('peran'),
+        ];
 
         if ($id) {
-            $data = array(
-                'nama_jabatan' => $nama_jabatan,
-                'struktural' => $struktural,
-                'role' => $role,
-                'modified_by' => $this->session->userdata('fullname'),
-                'modified_on' => date('Y-m-d H:i:s')
-            );
+            $data['modified_by'] = $this->session->userdata('fullname');
+            $data['modified_on'] = date('Y-m-d H:i:s');
             $querySimpan = $this->jabatan->update_jabatan($data, $id);
+            $pesan = 'Jabatan Berhasil di Perbarui';
         } else {
-            $data = array(
-                'nama_jabatan' => $nama_jabatan,
-                'struktural' => $struktural,
-                'role' => $role,
-                'created_by' => $this->session->userdata('fullname'),
-                'created_on' => date('Y-m-d H:i:s')
-            );
-
+            $data['created_by'] = $this->session->userdata('fullname');
+            $data['created_on'] = date('Y-m-d H:i:s');
             $querySimpan = $this->jabatan->tambah_jabatan($data);
+            $pesan = 'Jabatan Berhasil di Tambahkan';
         }
 
         if ($querySimpan == 1) {
             $this->session->set_flashdata('info', '1');
-            if ($id) {
-                $this->session->set_flashdata('pesan', 'Jabatan Berhasil di Perbarui');
-            } else {
-                $this->session->set_flashdata('pesan', 'Jabatan Berhasil di Tambahkan');
-            }
-            redirect('daftar_jabatan');
+            $this->session->set_flashdata('pesan', $pesan);
         } else {
             $this->session->set_flashdata('info', '3');
             $this->session->set_flashdata('pesan', 'Gagal Simpan, ' . $querySimpan);
-            redirect('daftar_jabatan');
         }
+
+        redirect('daftar_jabatan');
     }
 
     public function show()
@@ -116,7 +107,6 @@ class HalamanJabatan extends CI_Controller
             'validator_ptip_satker' => 'Validator Bagian PTIP',
         ];
 
-
         if ($id == '-1') {
             $judul = "TAMBAH DATA JABATAN";
             $id = '';
@@ -124,7 +114,7 @@ class HalamanJabatan extends CI_Controller
             $role_ = form_dropdown('peran', $role, '', 'class="form-select" id="peran"');
         } else {
             $judul = "EDIT DATA JABATAN";
-            $query = $this->model->get_seleksi('ref_jabatan', 'id', $id);
+            $query = $this->jabatan->get_seleksi_jabatan($id);
 
             $nama_jabatan = $query->row()->nama_jabatan;
             $struktural_ = $query->row()->struktural;
@@ -132,7 +122,6 @@ class HalamanJabatan extends CI_Controller
             $jenis = form_dropdown('struktural', $struktural, $struktural_, 'class="form-select" id="struktural"');
             $role_ = form_dropdown('peran', $role, $peran, 'class="form-select" id="peran"');
         }
-
 
         echo json_encode(
             array(
@@ -158,7 +147,7 @@ class HalamanJabatan extends CI_Controller
             'hapus' => '1'
         );
 
-        $hapus = $this->model->pembaharuan_data('ref_jabatan', $data, 'id', $idDecrypt);
+        $hapus = $this->jabatan->update_jabatan($data, $idDecrypt);
         if ($hapus) {
             $this->session->set_flashdata('info', '1');
             $this->session->set_flashdata('pesan', 'Data Jabatan Berhasil di hapus');

@@ -111,11 +111,42 @@ class ModelPegawai extends CI_Model
         }
     }
 
+    public function get_data_pegawai_aktif_by_jabatan($jabatan_id)
+    {
+        try {
+            $this->db->where('jab_id', $jabatan_id);
+            $this->db->where('status_pegawai', '1');
+            return $this->db->get('v_pegawai');
+        } catch (Exception $e) {
+            return $e;
+        }
+    }
+
+    public function get_data_pegawai_by_nip($nip)
+    {
+        try {
+            $this->db->where('nip', $nip);
+            return $this->db->get('v_pegawai');
+        } catch (Exception $e) {
+            return $e;
+        }
+    }
+
+    public function get_data_pegawai_by_nohp($nohp)
+    {
+        try {
+            $this->db->where('nohp', $nohp);
+            return $this->db->get('v_pegawai');
+        } catch (Exception $e) {
+            return $e;
+        }
+    }
+
     public function get_pegawai_by($seleksi, $nilai)
     {
         try {
             $this->db->where($seleksi, $nilai);
-            return $this->db->get('pegawai');
+            return $this->db->get('v_pegawai');
         } catch (Exception $e) {
             return $e;
         }
@@ -149,6 +180,21 @@ class ModelPegawai extends CI_Model
             $title = "Tambah Pegawai [Pegawai=<b>" . $data['nama_gelar'] . "</b>]<br />Tambah tabel <b>pegawai</b>]";
             $descrip = null;
             $this->add_audittrail("TAMBAH", $title, $table, $descrip);
+            return 1;
+        } catch (Exception $e) {
+            return $e;
+        }
+    }
+
+    public function update_pegawai($data, $id)
+    {
+        $table = 'pegawai';
+        try {
+            $this->db->where('id', $id);
+            $this->db->update($table, $data);
+            $title = "Update Pegawai [Pegawai=<b>" . $data['nama_gelar'] . "</b>]<br />Update tabel <b>pegawai</b>]";
+            $descrip = null;
+            $this->add_audittrail("UPDATE", $title, $table, $descrip);
             return 1;
         } catch (Exception $e) {
             return $e;

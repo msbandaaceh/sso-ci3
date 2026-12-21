@@ -28,6 +28,36 @@ class ModelPlh extends CI_Model
         return $this->db->get()->result();
     }
 
+    public function get_seleksi_plh($id)
+    {
+        try {
+            $this->db->where('id', $id);
+            return $this->db->get('v_plh');
+        } catch (Exception $e) {
+            return $e;
+        }
+    }
+
+    public function get_data_plh($pegawai_id)
+    {
+        try {
+            $this->db->where('pegawai_id', $pegawai_id);
+            return $this->db->get('v_plh');
+        } catch (Exception $e) {
+            return $e;
+        }
+    }
+
+    public function cek_plh_jabatan_pegawai($jabatan_id)
+    {
+        try {
+            $this->db->where('plh_id_jabatan', $jabatan_id);
+            return $this->db->get('v_plh');
+        } catch (Exception $e) {
+            return $e;
+        }
+    }
+
     public function update_plh($data, $id)
     {
         $table = 'ref_plh';
@@ -39,6 +69,21 @@ class ModelPlh extends CI_Model
             } else {
                 $title = "Update Plh [Plh=<b>" . $data['pegawai_id'] . "</b>]<br />Update tabel <b>plh</b>]";
             }
+            $descrip = null;
+            $this->add_audittrail("UPDATE", $title, $table, $descrip);
+            return 1;
+        } catch (Exception $e) {
+            return $e;
+        }
+    }
+
+    public function hapus_plh($data, $id)
+    {
+        $table = 'ref_plh';
+        try {
+            $this->db->where('plh_id_jabatan', $id);
+            $this->db->update($table, $data);
+            $title = "Hapus Plh [Plh=<b>-</b>]<br />Update tabel <b>plh</b>]";
             $descrip = null;
             $this->add_audittrail("UPDATE", $title, $table, $descrip);
             return 1;

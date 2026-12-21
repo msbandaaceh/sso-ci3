@@ -1,5 +1,8 @@
 <?php
 defined('BASEPATH') or exit('No direct script access allowed');
+/**
+ * @property ModelPangkat $pangkat
+*/
 
 class HalamanPangkat extends CI_Controller
 {
@@ -8,7 +11,6 @@ class HalamanPangkat extends CI_Controller
         parent::__construct();
 
         $this->load->model('ModelPangkat', 'pangkat');
-        $this->load->model('ModelUtama', 'model');
 
         $token = $this->input->cookie('sso_token');
         if (!$token) {
@@ -50,40 +52,30 @@ class HalamanPangkat extends CI_Controller
         }
 
         $id = $this->input->post('id');
-        $golongan = $this->input->post('golongan');
-        $pangkat = strtoupper($this->input->post('pangkat'));
+        $data = [
+            'golongan' => $this->input->post('golongan'),
+            'pangkat' => ucwords(strtolower($this->input->post('pangkat')))
+        ];
 
         if ($id) {
-            $data = array(
-                'golongan' => $golongan,
-                'pangkat' => $pangkat,
-                'modified_by' => $this->session->userdata('fullname'),
-                'modified_on' => date('Y-m-d H:i:s')
-            );
+            $data['modified_by'] = $this->session->userdata('fullname');
+            $data['modified_on'] = date('Y-m-d H:i:s');
             $querySimpan = $this->pangkat->update_pangkat($data, $id);
+            $pesan = 'Pangkat Golongan Berhasil di Perbarui';
         } else {
-            $data = array(
-                'golongan' => $golongan,
-                'pangkat' => $pangkat,
-                'created_by' => $this->session->userdata('fullname'),
-                'created_on' => date('Y-m-d H:i:s')
-            );
+            $data['created_by'] = $this->session->userdata('fullname');
+            $data['created_on'] = date('Y-m-d H:i:s');
             $querySimpan = $this->pangkat->tambah_pangkat($data);
+            $pesan = 'Pangkat Golongan Berhasil di Tambahkan';
         }
 
         if ($querySimpan == 1) {
-            $this->session->set_flashdata('info', '1');
-            if ($id) {
-                $this->session->set_flashdata('pesans', 'Golongan Pangkat Berhasil di Perbarui');
-            } else {
-                $this->session->set_flashdata('pesan', 'Golongan Pangkat Berhasil di Tambahkan');
-            }
-            redirect('daftar_pangkat');
+            $this->session->set_flashdata(['info' => '1', 'pesan' => $pesan]);
         } else {
-            $this->session->set_flashdata('info', '3');
-            $this->session->set_flashdata('pesan', 'Gagal Simpan, ' . $querySimpan);
-            redirect('daftar_pangkat');
+            $this->session->set_flashdata(['info' => '3', 'pesan' => 'Gagal Simpan, ' . $querySimpan]);
         }
+
+        redirect('daftar_pangkat');
     }
 
     public function show()
@@ -128,15 +120,15 @@ class HalamanPangkat extends CI_Controller
             'hapus' => '1'
         );
 
-        $hapus = $this->model->pembaharuan_data('ref_pangkat', $data, 'id', $idDecrypt);
+        $hapus = $this->pangkat->update_pangkat($data, $idDecrypt);
 
         if ($hapus) {
             $this->session->set_flashdata('info', '1');
-            $this->session->set_flashdata('pesan', 'Data Golongan Pangkat Berhasil di hapus');
+            $this->session->set_flashdata('pesan', 'Data Pangkat Golongan Berhasil di hapus');
             redirect('daftar_pangkat');
         } else {
             $this->session->set_flashdata('info', '3');
-            $this->session->set_flashdata('pesan', 'Data Golongan Pangkat Gagal di hapus, ' . $hapus);
+            $this->session->set_flashdata('pesan', 'Data Pangkat Golongan Gagal di hapus, ' . $hapus);
             redirect('daftar_pangkat');
         }
     }

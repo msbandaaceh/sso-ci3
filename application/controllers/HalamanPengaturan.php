@@ -3,14 +3,14 @@
 /**
  * @property CI_Config $config
  * @property CI_Input $input
- * @property CI_Model $model
- * @property CI_Model $plh
- * @property CI_Model $user
+ * @property ModelUtama $utama
+ * @property ModelPlh $plh
+ * @property ModelUser $user
  * @property ModelPegawai $pegawai
- * @property CI_Model $jabatan
- * @property CI_Model $pangkat
- * @property CI_Model $pegawai
- * @property CI_Model $notif
+ * @property ModelJabatan $jabatan
+ * @property ModelPangkat $pangkat
+ * @property ModelPegawai $pegawai
+ * @property ModelNotifikasi $notif
  * @property CI_Upload $upload
  * @property CI_Encryption $encryption
  * @property CI_URI $uri
@@ -29,7 +29,7 @@ class HalamanPengaturan extends CI_Controller
         $this->load->model('pengaturan/ModelUser', 'user');
         $this->load->model('ModelJabatan', 'jabatan');
         $this->load->model('ModelPangkat', 'pangkat');
-        $this->load->model('ModelUtama', 'model');
+        $this->load->model('ModelUtama', 'utama');
         $this->load->model('ModelNotifikasi', 'notif');
         $token = $this->input->cookie('sso_token');
         if (!$token) {
@@ -63,7 +63,7 @@ class HalamanPengaturan extends CI_Controller
     {
         $id = $this->encryption->decrypt(base64_decode($this->input->post('id')));
 
-        $queryPegawai = $this->model->get_seleksi('v_pegawai', 'status_pegawai', '1');
+        $queryPegawai = $this->pegawai->pilih_pegawai();
         $pegawai = array();
         $pegawai[''] = "Pilih Pegawai";
         foreach ($queryPegawai->result() as $row) {
@@ -71,10 +71,9 @@ class HalamanPengaturan extends CI_Controller
         }
 
         $judul = "EDIT DATA PLH";
-        $query = $this->model->get_seleksi('ref_plh', 'id', $id);
-        $id_pegawai = $query->row()->pegawai_id;
+        $id_pegawai = $this->plh->get_seleksi_plh($id)->row()->pegawai_id;
 
-        $pegawai = form_dropdown('pegawai', $pegawai, $id_pegawai, 'class="select2"  id="pegawai"');
+        $pegawai = form_dropdown('pegawai', $pegawai, $id_pegawai, 'class="select2" id="pegawai"');
 
         echo json_encode(
             array(
@@ -93,10 +92,9 @@ class HalamanPengaturan extends CI_Controller
         $pegawai = $this->input->post('pegawai');
         //die(var_dump($id .' + '. $pegawai));
 
-        $cekPlh = $this->model->get_seleksi('v_plh', 'pegawai_id', $pegawai);
+        $cekPlh = $this->plh->get_data_plh($pegawai);
         if ($cekPlh->num_rows() > 0) {
-            $this->session->set_flashdata('info', '3');
-            $this->session->set_flashdata('pesan', 'Gagal Simpan Plh, Pegawai yang ditunjuk sudah menjadi Plh untuk Jabatan lain');
+            $this->session->set_flashdata(['info' => '3', 'pesan' => 'Gagal Simpan Plh, Pegawai yang ditunjuk sudah menjadi Plh untuk Jabatan lain']);
             redirect('plh');
         } else {
             $dataPlh = array(
@@ -107,7 +105,7 @@ class HalamanPengaturan extends CI_Controller
             $querySimpan = $this->plh->update_plh($dataPlh, $id);
 
             if ($querySimpan == 1) {
-                $dataPPlh = $this->model->get_seleksi('v_plh', 'id', $id);
+                $dataPPlh = $this->plh->get_seleksi_plh($id);
 
                 $dataNotif = array(
                     'jenis_pesan' => 'plh',
@@ -120,12 +118,10 @@ class HalamanPengaturan extends CI_Controller
 
                 $this->notif->tambahNotif($dataNotif, 'sys_notif');
 
-                $this->session->set_flashdata('info', '1');
-                $this->session->set_flashdata('pesan', 'Plh Berhasil di Pilih');
+                $this->session->set_flashdata(['info' => '1', 'pesan' => 'Plh Berhasil di Pilih']);
                 redirect('plh');
             } else {
-                $this->session->set_flashdata('info', '3');
-                $this->session->set_flashdata('pesan', 'Gagal Simpan, ' . $querySimpan);
+                $this->session->set_flashdata(['info' => '3', 'pesan' => 'Gagal Simpan, ' . $querySimpan]);
                 redirect('plh');
             }
         }
@@ -145,12 +141,10 @@ class HalamanPengaturan extends CI_Controller
         $querySimpan = $this->plh->update_plh($dataPlh, $id);
 
         if ($querySimpan == 1) {
-            $this->session->set_flashdata('info', '1');
-            $this->session->set_flashdata('pesan', 'Plh Berhasil di Hapus');
+            $this->session->set_flashdata(['info' => '1', 'pesan' => 'Plh Berhasil di Hapus']);
             redirect('plh');
         } else {
-            $this->session->set_flashdata('info', '3');
-            $this->session->set_flashdata('pesan', 'Gagal Hapus, ' . $querySimpan);
+            $this->session->set_flashdata(['info' => '3', 'pesan' => 'Gagal Hapus, ' . $querySimpan]);
             redirect('plh');
         }
     }
@@ -158,13 +152,13 @@ class HalamanPengaturan extends CI_Controller
     public function hapus_plh_js()
     {
         $id = $this->session->userdata('userid');
-        $jab_id = $this->model->get_seleksi('v_users', 'userid', $id)->row()->jab_id;
+        $jab_id = $this->user->get_user_data($id)->row()->jab_id;
         $dataPlh = array(
             'pegawai_id' => null,
             'modified_by' => $this->session->userdata('fullname'),
             'modified_on' => date('Y-m-d H:i:s')
         );
-        $querySimpan = $this->model->pembaharuan_data('ref_plh', $dataPlh, 'plh_id_jabatan', $jab_id);
+        $querySimpan = $this->plh->hapus_plh($dataPlh, $jab_id);
 
         if ($querySimpan == 1) {
             echo json_encode(
@@ -198,21 +192,20 @@ class HalamanPengaturan extends CI_Controller
         if ($plt != '1') {
             $id = $this->session->userdata('userid');
 
-            $queryUser = $this->user->get_user_data($id);
+            $queryUser = $this->user->get_user_data($id)->row();
             $data['atasan'] = $this->pegawai->atasan_aktif();
             $data['page'] = 'user';
             $data['role'] = $role;
             $data['plh'] = $this->session->userdata('status_plh');
             $data['plt'] = $plt;
 
-            $data['userid'] = $queryUser[0]->userid;
-            $data['atasan_id'] = $queryUser[0]->atasan_id;
-            $data['email'] = $queryUser[0]->email;
+            $data['userid'] = $queryUser->userid;
+            $data['atasan_id'] = $queryUser->atasan_id;
+            $data['email'] = $queryUser->email;
 
         } else {
             if ($role != 'admin_satker' || $role != 'validator_kepeg_satker') {
-                $this->session->set_flashdata('info', '2');
-                $this->session->set_flashdata('pesan', 'Anda tidak memiliki otoriasi untuk membuka menu ini, hanya untuk Admin Satker dan Kepegawaian Satker');
+                $this->session->set_flashdata(['info' => '2', 'pesan' => 'Anda tidak memiliki otoriasi untuk membuka menu ini, hanya untuk Admin Satker dan Kepegawaian Satker']);
                 redirect('/');
             }
         }
@@ -240,8 +233,7 @@ class HalamanPengaturan extends CI_Controller
 
         if ($this->form_validation->run() == FALSE) {
             //echo json_encode(array('st' => 0, 'msg' => 'Tidak Berhasil:<br/>'.validation_errors()));
-            $this->session->set_flashdata('info', '3');
-            $this->session->set_flashdata('pesan', form_error('password') . form_error('email') . 'Gagal Simpan User, Periksa Kembali Form Input User');
+            $this->session->set_flashdata(['info' => '3', 'pesan' => form_error('password') . form_error('email') . 'Gagal Simpan User, Periksa Kembali Form Input User']);
             redirect('user', validation_errors());
             return;
         }
@@ -250,37 +242,26 @@ class HalamanPengaturan extends CI_Controller
         $email = $this->input->post('email');
         $id_atasan = $this->input->post('atasan');
 
-        if ($password == "xxxx") {
+        $dataPengguna = array(
+            'email' => $email,
+            'atasan_id' => $id_atasan,
+            'modified_by' => $this->session->userdata('fullname'),
+            'modified_on' => date('Y-m-d H:i:s')
+        );
+
+        if ($password != "xxxx") {
             //die(var_dump("masuk disini"));
-            $dataPengguna = array(
-                'email' => $email,
-                'atasan_id' => $id_atasan,
-                'modified_by' => $this->session->userdata('fullname'),
-                'modified_on' => date('Y-m-d H:i:s')
-            );
-        } else {
-            // Generate activation code menggunakan fungsi modern
             $code_activation = $this->hash_helper->generate_activation_code();
-            // Gunakan hash_password() modern untuk password baru
-            $password = $this->hash_helper->hash_password($password);
-            $dataPengguna = array(
-                'password' => $password,
-                'email' => $email,
-                'atasan_id' => $id_atasan,
-                'code_activation' => $code_activation,
-                'modified_by' => $this->session->userdata('fullname'),
-                'modified_on' => date('Y-m-d H:i:s')
-            );
+            $dataPengguna['code_activation'] = $code_activation;
+            $dataPengguna['password'] = $this->hash_helper->hash_password($password);
         }
 
-        $querySimpan = $this->model->pembaharuan_data('sys_users', $dataPengguna, 'userid', $id);
+        $querySimpan = $this->user->update_pengguna($dataPengguna, $id);
         if ($querySimpan == 1) {
-            $this->session->set_flashdata('info', '1');
-            $this->session->set_flashdata('pesan', 'Pengguna Berhasil di Perbarui');
+            $this->session->set_flashdata(['info' => '1', 'pesan' => 'Pengguna Berhasil di Perbarui']);
             redirect('user');
         } else {
-            $this->session->set_flashdata('info', '3');
-            $this->session->set_flashdata('pesan', 'Gagal Simpan, ' . $querySimpan);
+            $this->session->set_flashdata(['info' => '3', 'pesan' => 'Gagal Simpan, ' . $querySimpan]);
             redirect('user');
         }
     }
@@ -297,16 +278,16 @@ class HalamanPengaturan extends CI_Controller
     public function get_profil_data()
     {
         if ($this->session->userdata('status_plt') == '1' || $this->session->userdata('status_plh') == '1') {
-            $queryPlh = $this->model->get_seleksi('v_plh', 'plh_id_jabatan', $this->session->userdata('id_jabatan'));
+            $queryPlh = $this->plh->cek_plh_jabatan_pegawai($this->session->userdata('id_jabatan'));
             if ($queryPlh->row()->pegawai_id != null) {
-                $query = $this->model->get_seleksi2('v_pegawai', 'jab_id', $this->session->userdata('id_jabatan'), 'status_pegawai', '1');
+                $query = $this->pegawai->get_data_pegawai_aktif_by_jabatan($this->session->userdata('id_jabatan'));
                 $id = $query->row()->id;
             } else {
-                $query = $this->model->get_seleksi('v_users', 'userid', $this->session->userdata('userid'));
+                $query = $this->user->get_user_data($this->session->userdata('userid'));
                 $id = $query->row()->pegawai_id;
             }
         } else {
-            $query = $this->model->get_seleksi('v_users', 'userid', $this->session->userdata('userid'));
+            $query = $this->user->get_user_data($this->session->userdata('userid'));
             $id = $query->row()->pegawai_id;
         }
 
@@ -316,34 +297,36 @@ class HalamanPengaturan extends CI_Controller
             if (in_array($this->session->userdata('role'), ['super', 'admin_satker', 'validator_kepeg_satker'])) {
                 redirect('plh');
             } else {
-                $this->session->set_flashdata('info', '3');
-                $this->session->set_flashdata('pesan', 'Anda tidak memiliki hak akses');
+                $this->session->set_flashdata([
+                    'info' => '3',
+                    'pesan' => 'Anda tidak memiliki hak akses'
+                ]);
                 redirect('');
             }
         } else {
-            $queryProfil = $this->pegawai->pegawai_data($id);
+            $queryProfil = $this->pegawai->get_pegawai_by('id', $id)->row();
 
-            $data['id'] = $queryProfil[0]->id;
-            $data['nip'] = $queryProfil[0]->nip;
-            $data['nama'] = $queryProfil[0]->nama;
-            $data['alamat'] = $queryProfil[0]->alamat;
-            $data['nama_gelar'] = $queryProfil[0]->nama_gelar;
-            $data['gol_id'] = $queryProfil[0]->gol_id;
-            $data['jk'] = $queryProfil[0]->jk;
-            $data['jab_id'] = $queryProfil[0]->jab_id;
-            $data['id_grup'] = $queryProfil[0]->id_grup;
-            $data['tmt'] = $queryProfil[0]->tmt;
-            $data['nohp'] = $queryProfil[0]->nohp;
-            $data['qrcode'] = $queryProfil[0]->qrcode_pegawai ?? '';
-            $this->session->set_userdata('ttd', site_url($queryProfil[0]->ttd));
-
-            $data['jabatan'] = $this->jabatan->all_jabatan_data();
-            $data['pangkat'] = $this->pangkat->all_pangkat_data();
-            $data['role'] = $this->session->userdata('role');
-            $data['userid'] = $this->session->userdata('userid');
-            $data['plh'] = $this->session->userdata('status_plh');
-            $data['plt'] = $this->session->userdata('status_plt');
-            $data['page'] = 'profil';
+            $data = [
+                'id' => $queryProfil->id,
+                'nip' => $queryProfil->nip,
+                'nama' => $queryProfil->nama,
+                'alamat' => $queryProfil->alamat,
+                'nama_gelar' => $queryProfil->nama_gelar,
+                'gol_id' => $queryProfil->gol_id,
+                'jk' => $queryProfil->jk,
+                'jab_id' => $queryProfil->jab_id,
+                'id_grup' => $queryProfil->id_grup,
+                'tmt' => $queryProfil->tmt,
+                'nohp' => $queryProfil->nohp,
+                'qrcode' => $queryProfil->qrcode_pegawai ?? '',
+                'jabatan' => $this->jabatan->all_jabatan_data(),
+                'pangkat' => $this->pangkat->all_pangkat_data(),
+                'role' => $this->session->userdata('role'),
+                'userid' => $this->session->userdata('userid'),
+                'plh' => $this->session->userdata('status_plh'),
+                'plt' => $this->session->userdata('status_plt'),
+                'page' => 'profil'
+            ];
 
             $this->load->vars($data);
             $this->load->view('header');
@@ -356,31 +339,38 @@ class HalamanPengaturan extends CI_Controller
     {
         $id = $this->encryption->decrypt(base64_decode($this->input->post('id')));
 
-        $this->form_validation->set_rules('nip', 'NIP', 'trim|max_length[18]');
-        $this->form_validation->set_rules('nama_gelar', 'Nama Dengan Gelar', 'trim|required|max_length[75]');
-        $this->form_validation->set_rules('nama', 'Nama Tanpa Gelar', 'trim|required|max_length[50]');
-        $this->form_validation->set_rules('jabatan', 'Jabatan', 'trim|required');
-        $this->form_validation->set_rules('alamat', 'Alamat', 'trim|max_length[50]');
-        $this->form_validation->set_rules('ket', 'Keterangan', 'trim|max_length[50]');
-        $this->form_validation->set_rules('nohp', 'Nomor HP', 'trim|required|max_length[15]');
-        $this->form_validation->set_rules('jenis', 'Jenis Pegawai', 'trim|required');
+        $this->form_validation->set_rules([
+            ['field' => 'nip', 'label' => 'NIP', 'rules' => 'trim|max_length[18]'],
+            ['field' => 'nama_gelar', 'label' => 'Nama Dengan Gelar', 'rules' => 'trim|required|max_length[75]'],
+            ['field' => 'nama', 'label' => 'Nama Tanpa Gelar', 'rules' => 'trim|required|max_length[50]'],
+            ['field' => 'jabatan', 'label' => 'Jabatan', 'rules' => 'trim|required'],
+            ['field' => 'alamat', 'label' => 'Alamat', 'rules' => 'trim|max_length[50]'],
+            ['field' => 'ket', 'label' => 'Keterangan', 'rules' => 'trim|max_length[50]'],
+            ['field' => 'nohp', 'label' => 'Nomor HP', 'rules' => 'trim|required|max_length[15]'],
+            ['field' => 'jenis', 'label' => 'Jenis Pegawai', 'rules' => 'trim|required'],
+        ]);
 
-        $this->form_validation->set_message(['required' => '%s Tidak Boleh Kosong', 'max_length' => '%s Tidak Boleh Melebihi %s Karakter']);
+        $this->form_validation->set_message([
+            'required' => '%s Tidak Boleh Kosong',
+            'max_length' => '%s Tidak Boleh Melebihi %s Karakter'
+        ]);
 
         if ($this->form_validation->run() == FALSE) {
             //echo json_encode(array('st' => 0, 'msg' => 'Tidak Berhasil:<br/>'.validation_errors()));
-            $this->session->set_flashdata('info', '3');
-            $this->session->set_flashdata('pesan', form_error('nip') . form_error('nama_gelar') . form_error('nama') . form_error('pangkat') . form_error('jabatan') . form_error('alamat') . form_error('ket') . form_error('nohp') . form_error('stat') . 'Gagal Simpan Pegawai, Periksa Kembali Form Input Pegawai');
-            redirect('profil', validation_errors());
+            $this->session->set_flashdata([
+                'info' => '3',
+                'pesan' => 'Gagal Simpan Pegawai, Periksa Kembali Form Input Pegawai<br>' . validation_errors()
+            ]);
+            redirect('profil');
             return;
         }
 
         $nip = $this->input->post('nip');
-        $nama_gelar = strtoupper($this->input->post('nama_gelar'));
-        $nama = strtoupper($this->input->post('nama'));
+        $nama_gelar = ucwords(strtolower($this->input->post('nama_gelar')));
+        $nama = ucwords(strtolower($this->input->post('nama')));
         $pangkat = $this->input->post('pangkat');
         $jabatan = $this->input->post('jabatan');
-        $alamat = strtoupper($this->input->post('alamat'));
+        $alamat = ucwords(strtolower($this->input->post('alamat')));
         $ket = $this->input->post('ket');
         $nohp = $this->input->post('nohp');
         $jenis = $this->input->post('jenis');
@@ -407,7 +397,9 @@ class HalamanPengaturan extends CI_Controller
             $this->upload->initialize($config_foto);
             if (!$this->upload->do_upload('foto')) {
                 $error = $this->upload->display_errors();
-                $file_path_foto = $error;
+                $this->session->set_flashdata(['info' => '3', 'pesan' => 'Gagal Upload Foto, ' . $error]);
+                redirect('profil');
+                return;
             } else {
                 $data = $this->upload->data();
                 $file_path_foto = 'assets/dokumen/foto/' . $data['file_name'];
@@ -421,84 +413,67 @@ class HalamanPengaturan extends CI_Controller
                 $file_path_foto = $webp_path;
 
                 // Resize foto
-                $resize_config['image_library'] = 'gd2';
-                $resize_config['source_image'] = $file_path_foto;
-                $resize_config['maintain_ratio'] = TRUE;
-                $resize_config['width'] = 100;
-                $resize_config['height'] = 100;
+                $resize_config = [
+                    'image_library' => 'gd2',
+                    'source_image' => $file_path_foto,
+                    'maintain_ratio' => TRUE,
+                    'width' => 100,
+                    'height' => 100
+                ];
 
                 $this->load->library('image_lib', $resize_config);
                 $this->image_lib->resize();
-
-                $this->session->set_userdata('foto', $file_path_foto);
             }
         }
 
-        if (!empty($file_path_foto)) {
-            $dataPegawai = array(
-                'nip' => $nip,
-                'nama_gelar' => $nama_gelar,
-                'nama' => $nama,
-                'golongan_id' => $pangkat,
-                'jabatan_id' => $jabatan,
-                'alamat' => $alamat,
-                'keterangan' => $ket,
-                'nohp' => $nohp,
-                'foto' => $file_path_foto,
-                'tmt' => $tmt,
-                'jk' => $jk,
-                'jenis_pegawai' => $jenis,
-                'diperbaharui_oleh' => $this->session->userdata('fullname'),
-                'diperbaharui_tanggal' => date('Y-m-d H:i:s')
-            );
+        $dataPegawai = array(
+            'nip' => $nip,
+            'nama_gelar' => $nama_gelar,
+            'nama' => $nama,
+            'golongan_id' => $pangkat,
+            'jabatan_id' => $jabatan,
+            'alamat' => $alamat,
+            'keterangan' => $ket,
+            'nohp' => $nohp,
+            'tmt' => $tmt,
+            'jk' => $jk,
+            'jenis_pegawai' => $jenis,
+            'diperbaharui_oleh' => $this->session->userdata('fullname'),
+            'diperbaharui_tanggal' => date('Y-m-d H:i:s')
+        );
 
-            $this->session->set_userdata('foto', $file_path_foto);
-        } else {
-            $dataPegawai = array(
-                'nip' => $nip,
-                'nama_gelar' => $nama_gelar,
-                'nama' => $nama,
-                'golongan_id' => $pangkat,
-                'jabatan_id' => $jabatan,
-                'alamat' => $alamat,
-                'keterangan' => $ket,
-                'nohp' => $nohp,
-                'tmt' => $tmt,
-                'jk' => $jk,
-                'jenis_pegawai' => $jenis,
-                'diperbaharui_oleh' => $this->session->userdata('fullname'),
-                'diperbaharui_tanggal' => date('Y-m-d H:i:s')
-            );
+        if ($file_path_foto) {
+            $dataPegawai['foto'] = $file_path_foto;
         }
 
-        if (in_array($jabatan, ["1", "2", "4", "5", "6", "7", "8", "9", "10", "11", "12"])) {
+        $data_jabatan = $this->jabatan->get_seleksi_jabatan($jabatan);
+        if ($data_jabatan->row() && $data_jabatan->row()->struktural == '1') {
             $cekJabatan = $this->pegawai->cek_jabatan_pegawai($jabatan, $id);
-        } else {
-            $cekJabatan = 0;
+            if ($cekJabatan->num_rows() > 0) {
+                $this->session->set_flashdata(['info' => '3', 'pesan' => 'Ada Pegawai Aktif Menjabat Jabatan Yang Anda Pilih, Silakan Cek Kembali']);
+                redirect('profil');
+            }
         }
 
-        if ($cekJabatan->num_rows > 0) {
-            $querySimpan = "Ada Pegawai Aktif Menjabat Jabatan Yang Anda Pilih, Silakan Cek Kembali";
-        } else {
-            $querySimpan = $this->model->pembaharuan_data('pegawai', $dataPegawai, 'id', $id);
-        }
+        $querySimpan = $this->pegawai->update_pegawai($dataPegawai, $id);
 
         if ($querySimpan == 1) {
-            $this->session->set_flashdata('info', '1');
-            $this->session->set_flashdata('pesan', 'Pegawai Berhasil di Perbarui');
+            $this->session->set_flashdata(['info' => '1', 'pesan' => 'Pegawai Berhasil di Perbarui']);
 
-            $this->session->set_userdata('fullname', $nama_gelar);
-            $this->session->set_userdata('jab_id', $jabatan);
-            $this->session->set_userdata('jk', $jk);
-            $this->session->set_userdata('id_grup', $jenis);
             $hari = $this->tanggalhelper->getSelisihHari($tmt, date('Y-m-d'));
             $masa_kerja_tahun = $this->tanggalhelper->konversiMasaKerjaTahun($hari);
-            $this->session->set_userdata('masa_kerja', $masa_kerja_tahun);
+            $this->session->set_userdata([
+                'fullname' => $nama_gelar,
+                'jab_id' => $jabatan,
+                'jk' => $jk,
+                'id_grup' => $jenis,
+                'masa_kerja' => $masa_kerja_tahun,
+                'foto' => $file_path_foto
+            ]);
 
             redirect('profil');
         } else {
-            $this->session->set_flashdata('info', '3');
-            $this->session->set_flashdata('pesan', 'Gagal Simpan, ' . $querySimpan);
+            $this->session->set_flashdata(['info' => '3', 'pesan' => 'Gagal Simpan, ' . $querySimpan]);
             redirect('profil');
         }
     }
@@ -513,31 +488,31 @@ class HalamanPengaturan extends CI_Controller
 
     public function get_app_data()
     {
-        $data['userid'] = $this->session->userdata('userid');
-        $data['role'] = $this->session->userdata('role');
-        $data['plh'] = $this->session->userdata('status_plh');
-        $data['plt'] = $this->session->userdata('status_plt');
-
-
-        $data['nama_app'] = $this->model->get_konfigurasi('1');
-        $data['title_app'] = $this->model->get_konfigurasi('2');
-        $data['kode_satker'] = $this->model->get_konfigurasi('3');
-        $data['nama_satker'] = $this->model->get_konfigurasi('4');
-        $data['alamat_satker'] = $this->model->get_konfigurasi('5');
-        $data['logo_satker'] = $this->model->get_konfigurasi('22');
-        $data['foto_satker'] = $this->model->get_konfigurasi('14');
-        $data['kop_satker'] = $this->model->get_konfigurasi('15');
-        $data['mulai_apel_senin'] = $this->model->get_konfigurasi('30');
-        $data['selesai_apel_senin'] = $this->model->get_konfigurasi('31');
-        $data['mulai_apel_jumat'] = $this->model->get_konfigurasi('32');
-        $data['selesai_apel_jumat'] = $this->model->get_konfigurasi('33');
-        $data['ip_kantor'] = $this->model->get_konfigurasi('34');
-        $data['istirahat_mulai'] = $this->model->get_konfigurasi('35');
-        $data['istirahat_selesai'] = $this->model->get_konfigurasi('36');
-        $data['istirahat_mulai_jumat'] = $this->model->get_konfigurasi('37');
-        $data['istirahat_selesai_jumat'] = $this->model->get_konfigurasi('38');
-        $data['presensi_lokasi'] = $this->model->get_konfigurasi('39');
-        $data['page'] = 'app';
+        $data = [
+            'userid' => $this->session->userdata('userid'),
+            'role' => $this->session->userdata('role'),
+            'plh' => $this->session->userdata('status_plh'),
+            'plt' => $this->session->userdata('status_plt'),
+            'nama_app' => $this->utama->get_konfigurasi('1'),
+            'title_app' => $this->utama->get_konfigurasi('2'),
+            'kode_satker' => $this->utama->get_konfigurasi('3'),
+            'nama_satker' => $this->utama->get_konfigurasi('4'),
+            'alamat_satker' => $this->utama->get_konfigurasi('5'),
+            'logo_satker' => $this->utama->get_konfigurasi('22'),
+            'foto_satker' => $this->utama->get_konfigurasi('14'),
+            'kop_satker' => $this->utama->get_konfigurasi('15'),
+            'mulai_apel_senin' => $this->utama->get_konfigurasi('30'),
+            'selesai_apel_senin' => $this->utama->get_konfigurasi('31'),
+            'mulai_apel_jumat' => $this->utama->get_konfigurasi('32'),
+            'selesai_apel_jumat' => $this->utama->get_konfigurasi('33'),
+            'ip_kantor' => $this->utama->get_konfigurasi('34'),
+            'istirahat_mulai' => $this->utama->get_konfigurasi('35'),
+            'istirahat_selesai' => $this->utama->get_konfigurasi('36'),
+            'istirahat_mulai_jumat' => $this->utama->get_konfigurasi('37'),
+            'istirahat_selesai_jumat' => $this->utama->get_konfigurasi('38'),
+            'presensi_lokasi' => $this->utama->get_konfigurasi('39'),
+            'page' => 'app'
+        ];
 
         $this->load->vars($data);
         $this->load->view('header');
@@ -550,7 +525,7 @@ class HalamanPengaturan extends CI_Controller
         $id = $this->encryption->decrypt(base64_decode($this->input->post('id')));
 
         if (in_array($id, ['14', '15', '22'])) {
-            $value_awal = $this->model->get_konfigurasi($id);
+            $value_awal = $this->utama->get_konfigurasi($id);
 
             //die(var_dump($value_awal->row()->value));
             # Konfigurasi untuk upload tanda tangan
@@ -598,22 +573,19 @@ class HalamanPengaturan extends CI_Controller
             'value' => $value
         );
 
-        //die(var_dump($value));
-        $queryUpdate = $this->model->pembaharuan_data('sys_config', $dataConfig, 'id', $id);
+        $queryUpdate = $this->utama->update_konfigurasi($dataConfig, $id);
         if ($queryUpdate == 1) {
-            $this->session->set_flashdata('info', '1');
-            $this->session->set_flashdata('pesan', 'Konfigurasi Berhasil di Perbarui');
+            $this->session->set_flashdata(['info' => '1', 'pesan' => 'Konfigurasi Berhasil di Perbarui']);
             redirect('app');
         } else {
-            $this->session->set_flashdata('info', '2');
-            $this->session->set_flashdata('pesan', 'Gagal Simpan, ' . $queryUpdate);
+            $this->session->set_flashdata(['info' => '2', 'pesan' => 'Gagal Simpan, ' . $queryUpdate]);
             redirect('app');
         }
     }
 
     public function get_status_presensi()
     {
-        $status = $this->model->get_konfigurasi('39')->row()->value;
+        $status = $this->utama->get_konfigurasi('39')->row()->value;
         $data['status'] = $status;
 
         echo json_encode($data);
@@ -626,14 +598,14 @@ class HalamanPengaturan extends CI_Controller
         $jenis = $input['tipe'];
         $polygon = json_encode($input['polygon']);
 
-        $query = $this->model->get_seleksi('lokasi_kantor', 'id', $jenis);
+        $query = $this->utama->get_lokasi_kantor($jenis);
         if ($query->num_rows() > 0) {
             $data = [
                 'nama' => $nama,
                 'polygon_json' => $polygon
             ];
 
-            $this->model->pembaharuan_data('lokasi_kantor', $data, 'id', $jenis);
+            $this->utama->update_lokasi_kantor($data, $jenis);
         }
 
         echo json_encode(['status' => true, 'message' => 'Polygon berhasil disimpan']);
@@ -642,7 +614,7 @@ class HalamanPengaturan extends CI_Controller
     public function get_lokasi()
     {
         $jenis = $this->input->get('tipe');
-        $lokasi = $this->model->get_seleksi('lokasi_kantor', 'id', $jenis)->row();
+        $lokasi = $this->utama->get_lokasi_kantor($jenis)->row();
         if ($lokasi) {
             $lokasi->koordinat = json_decode($lokasi->polygon_json); // decode dulu biar rapi
         }
@@ -659,10 +631,10 @@ class HalamanPengaturan extends CI_Controller
 
     public function get_mpp_data()
     {
-        $get_data = $this->model->get_data('ref_mpp')->result();
+        $get_data = $this->utama->get_data('ref_mpp')->result();
         $mpp_data = [];
         foreach ($get_data as $row) {
-            $nama = $this->model->get_seleksi('v_pegawai', 'id', $row->pegawai_id)->row()->nama_gelar;
+            $nama = $this->pegawai->get_pegawai_by('id', $row->pegawai_id)->row()->nama_gelar;
             $mpp_data[] = [
                 'id' => $row->id,
                 'nama' => $nama,
@@ -687,7 +659,7 @@ class HalamanPengaturan extends CI_Controller
     {
         $id = $this->encryption->decrypt(base64_decode($this->input->post('id')));
 
-        $queryPegawai = $this->model->get_data('v_pegawai');
+        $queryPegawai = $this->utama->get_data('v_pegawai');
         $pegawai = array();
         $pegawai[''] = "Pilih Pegawai";
         foreach ($queryPegawai->result() as $row) {
@@ -701,7 +673,7 @@ class HalamanPengaturan extends CI_Controller
             $stat = form_dropdown('status', $status_aktif, '', 'class="form-select" id="status"');
         } else {
             $judul = "EDIT PETUGAS MPP";
-            $query = $this->model->get_seleksi('ref_mpp', 'id', $id);
+            $query = $this->utama->get_data_petugas_mpp_by('id', $id);
             $id_pegawai = $query->row()->pegawai_id;
             $status = $query->row()->status;
 
@@ -729,7 +701,7 @@ class HalamanPengaturan extends CI_Controller
         //die(var_dump($id .' + '. $pegawai));
 
         if ($id == '-1') {
-            $cekPetugas = $this->model->get_seleksi('ref_mpp', 'pegawai_id', $pegawai);
+            $cekPetugas = $this->utama->get_data_petugas_mpp_by('pegawai_id', $pegawai);
             if ($cekPetugas->num_rows() > 0) {
                 $this->session->set_flashdata('info', '3');
                 $this->session->set_flashdata('pesan', 'Gagal Simpan Petugas, Pegawai yang ditunjuk sudah menjadi Petugas MPP');
@@ -742,10 +714,10 @@ class HalamanPengaturan extends CI_Controller
                     'created_on' => date('Y-m-d H:i:s')
                 ];
 
-                $query = $this->model->simpan_data('ref_mpp', $data);
+                $query = $this->utama->simpan_data_mpp($data);
             }
         } else {
-            $cekPetugas = $this->model->get_seleksi('ref_mpp', 'id', $id);
+            $cekPetugas = $this->utama->get_data_petugas_mpp_by('id', $id);
             if ($cekPetugas->num_rows() > 0) {
                 $data = [
                     'pegawai_id' => $pegawai,
@@ -759,7 +731,7 @@ class HalamanPengaturan extends CI_Controller
                 redirect('mpp');
             }
 
-            $query = $this->model->pembaharuan_data('ref_mpp', $data, 'id', $id);
+            $query = $this->utama->update_data_mpp($data, $id);
         }
 
 
@@ -791,6 +763,70 @@ class HalamanPengaturan extends CI_Controller
     #   PENGATURAN PETUGAS MPP   #
     #                            #
 
+    public function get_client_data() {
+        $get_data = $this->utama->get_data('ref_client_app')->result();
+        $client_data = [];
+        foreach ($get_data as $row) {
+            $client_data[] = [
+                'id' => $row->id,
+                'nama_app' => $row->nama_app,
+                'deskripsi' => $row->deskripsi,
+                'status' => $row->status
+            ];
+        }
+
+        $data['client'] = $client_data;
+        $data['page'] = 'client';
+        $data['userid'] = $this->session->userdata('userid');
+        $data['role'] = $this->session->userdata('role');
+        $data['plh'] = $this->session->userdata('status_plh');
+        $data['plt'] = $this->session->userdata('status_plt');
+
+        $this->load->vars($data);
+        $this->load->view('header');
+        $this->load->view('halamanpengaturan/client');
+        $this->load->view('footer');
+    }
+
+    public function edit_client()
+    {
+        $id = $this->encryption->decrypt(base64_decode($this->input->post('id')));
+        $nama_app = '';
+        $deskripsi = '';
+        $domain = '';
+        $ikon = '';
+
+        $status_aktif = ['' => 'Pilih Status Aplikasi', '0' => 'Non Aktif', '1' => 'Aktif'];
+        if ($id == '-1') {
+            $judul = "TAMBAH APLIKASI CLIENT";
+            $stat = form_dropdown('status', $status_aktif, '', 'class="form-select" id="status"');
+        } else {
+            $judul = "EDIT PETUGAS MPP";
+            $query = $this->utama->get_data_client_app_by('id', $id);
+            $nama_app = $query->row()->nama_app;
+            $deskripsi = $query->row()->deskripsi;
+            $domain = $query->row()->domain;
+            $status = $query->row()->status;
+            $ikon = $query->row()->foto ? base_url() . 'assets/img/' . $query->row()->foto : base_url() . 'assets/dokumen/logo_icon.webp';
+
+            $stat = form_dropdown('status', $status_aktif, $status, 'class="form-select" id="status"');
+        }
+
+        echo json_encode(
+            array(
+                'st' => 1,
+                'judul' => $judul,
+                'id' => base64_encode($this->encryption->encrypt($id)),
+                'nama_app' => $nama_app,
+                'deskripsi' => $deskripsi,
+                'domain' => $domain,
+                'ikon' => $ikon,
+                'status' => $stat
+            )
+        );
+        return;
+    }
+
     public function generate_qrcode()
     {
         if (!$this->session->userdata('logged_in')) {
@@ -805,8 +841,8 @@ class HalamanPengaturan extends CI_Controller
             redirect('profil');
         }
 
-        $pegawai = $this->user->get_user_data($id);
-        if (empty($pegawai[0]->nip)) {
+        $pegawai = $this->user->get_user_data($id)->row();
+        if (empty($pegawai->nip)) {
             $this->session->set_flashdata('info', '3');
             $this->session->set_flashdata('pesan', 'NIP pegawai belum diisi, silakan lengkapi data profil terlebih dahulu');
             redirect('profil');
@@ -816,7 +852,7 @@ class HalamanPengaturan extends CI_Controller
         $filePath = 'assets/dokumen/ttd/qrcode_' . $id . '.png';
         $fullPath = realpath(dirname(__FILE__)) . '/../../' . $filePath;
 
-        $logoConfig = $this->model->get_konfigurasi('22');
+        $logoConfig = $this->utama->get_konfigurasi('22');
         $logoPath = !empty($logoConfig->row()->value) ? FCPATH . 'assets/dokumen/' . $logoConfig->row()->value : FCPATH . 'assets/dokumen/logo.webp';
         if (!file_exists($logoPath)) {
             $logoPath = FCPATH . 'assets/dokumen/logo.webp';
@@ -841,10 +877,8 @@ class HalamanPengaturan extends CI_Controller
             }
             $result->saveToFile($fullPath);
 
-            $this->model->pembaharuan_data(
-                'pegawai',
+            $this->pegawai->update_pegawai(
                 ['qrcode_pegawai' => $filePath],
-                'id',
                 $this->session->userdata('pegawai_id')
             );
 
@@ -865,7 +899,7 @@ class HalamanPengaturan extends CI_Controller
         }
 
         $id = $this->input->post('id');
-        $query_peg = $this->model->get_seleksi('v_users', 'userid', $id);
+        $query_peg = $this->user->get_user_data($id);
         if ($query_peg->num_rows() > 0)
             $pegawai_id = $query_peg->row()->pegawai_id;
         else {
@@ -884,8 +918,8 @@ class HalamanPengaturan extends CI_Controller
             return;
         }
 
-        $pegawai = $this->user->get_user_data($id);
-        if (empty($pegawai[0]->nip)) {
+        $pegawai = $this->user->get_user_data($id)->row();
+        if (empty($pegawai->nip)) {
             echo json_encode([
                 'success' => false,
                 'pesan' => 'NIP pegawai belum diisi, silakan lengkapi data profil terlebih dahulu'
@@ -897,7 +931,7 @@ class HalamanPengaturan extends CI_Controller
         $filePath = 'assets/dokumen/ttd/qrcode_' . $id . '.png';
         $fullPath = realpath(dirname(__FILE__)) . '/../../' . $filePath;
 
-        $logoConfig = $this->model->get_konfigurasi('22');
+        $logoConfig = $this->utama->get_konfigurasi('22');
         $logoPath = !empty($logoConfig->row()->value) ? FCPATH . 'assets/dokumen/' . $logoConfig->row()->value : FCPATH . 'assets/dokumen/logo.webp';
         if (!file_exists($logoPath)) {
             $logoPath = FCPATH . 'assets/dokumen/logo.webp';
@@ -922,10 +956,8 @@ class HalamanPengaturan extends CI_Controller
             }
             $result->saveToFile($fullPath);
 
-            $this->model->pembaharuan_data(
-                'pegawai',
+            $this->pegawai->update_pegawai(
                 ['qrcode_pegawai' => $filePath],
-                'id',
                 $pegawai_id
             );
 

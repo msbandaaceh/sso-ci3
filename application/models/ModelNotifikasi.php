@@ -50,7 +50,7 @@ class ModelNotifikasi extends CI_Model
 
                     //$cari = array("#jenis_perkara#", "#namap#", "#tgl_daftar#", "#noperk#");
                     //$ganti = array($row->jenis_perkara_nama, str_replace("'", "''", $row->namap), $row->tgl_daftar, $row->nomor_perkara);
-                    $pesans = "*[NOTIFIKASI OTOMATIS ".$this->session->userdata('nama_app')." MS BANDA ACEH]*\n\n" . $row->pesan . "\n\nPesan ini dikirim otomatis oleh sistem Mahkamah Syar'iyah Banda Aceh";
+                    $pesans = "*[NOTIFIKASI OTOMATIS " . $this->session->userdata('nama_app') . " MS BANDA ACEH]*\n\n" . $row->pesan . "\n\nPesan ini dikirim otomatis oleh sistem Mahkamah Syar'iyah Banda Aceh";
                     //$tanggals = date("Y-m-d H:i:s");
                     //$this->db->query("insert into waku.perkara_daftar(perkara_id,nomor_perkara,tanggal_daftar,nama_pihak,nomor_hp,pesan,dikirim)values($row->perkara_id,'$row->nomor_perkara','$row->tgl_daftar','" . str_replace("'", "''", $row->namap) . "','$row->telp1','$pesans','$tanggals')");
                     $pesan = array(
@@ -95,22 +95,17 @@ class ModelNotifikasi extends CI_Model
         }
     }
 
+    const ALLOWED = ['sys_notif', 'reminder'];
     public function update_data($id, $status, $tabel)
     {
-        $notif = [];
-        try {
-            $kweri_daftar = $this->db->query("UPDATE $tabel
-                    SET status = $status
-                    WHERE id=$id");
-
-        } catch (Exception $e) {
-            $pesan = array("error" => $e);
-            $notif[] = $pesan;
+        if (!in_array($tabel, self::ALLOWED, true)) {
+            throw new Exception('Tabel tidak diizinkan');
         }
-
-        return $notif;
+        return $this->db->where('id', (int) $id)
+            ->where('status', (int) $status)
+            ->update($tabel);
     }
-    
+
     public function cek_reminder_presensi($jenis)
     {
         try {

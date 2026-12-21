@@ -1,11 +1,13 @@
 <?php
-
+/**
+ * @property ModelUser $user
+ */
 class HalamanKartuPegawai extends CI_Controller {
     public function kartu_pegawai($id) {
-        $this->load->model('ModelUtama', 'model');
+        $this->load->model('pengaturan/ModelUser', 'user');
 
-        $query = $this->model->get_seleksi('v_users', 'userid', $id);
-        
+        $query = $this->user->get_user_data($id);
+
         $data['foto'] = $query->row()->foto;
         $data['nip'] = $query->row()->nip;
         $data['nama'] = $query->row()->fullname;

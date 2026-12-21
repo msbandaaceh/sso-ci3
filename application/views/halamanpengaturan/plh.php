@@ -29,7 +29,7 @@
                         if ($plt != '1') {
                             ?>
                             <li class="nav-item">
-                                <a class="nav-link" href="<?= site_url('user'); ?>" data-loader><i class="bx bx-bell me-1"></i>
+                                <a class="nav-link" href="<?= site_url('user'); ?>" data-loader><i class="bx bx-user-circle me-1"></i>
                                     Data User</a>
                             </li>
                             <?php
@@ -47,8 +47,12 @@
                                 Pengaturan Aplikasi</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" href="<?= site_url('mpp'); ?>" data-loader><i class="bx bx-bell me-1"></i>
+                            <a class="nav-link" href="<?= site_url('mpp'); ?>" data-loader><i class="bx bx-building me-1"></i>
                                 Pengaturan MPP</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="<?= site_url('client'); ?>" data-loader><i class="bx bx-list-check me-1"></i>
+                                Pengaturan Aplikasi Client</a>
                         </li>
                         <?php
                     }
@@ -58,7 +62,7 @@
                 <div class="card mb-4">
                     <h5 class="card-header">Data Pelaksana Harian (Plh) Pejabat MS Banda Aceh</h5>
                     <div class="card-body">
-                        <table id="example2" class="table table-bordered table-hover">
+                        <table id="tabelPlh" class="table table-bordered table-hover">
                             <thead>
                                 <tr>
                                     <th>No</th>

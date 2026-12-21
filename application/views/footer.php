@@ -15,8 +15,23 @@
 <script src="<?= site_url('assets/libs/jquery-validation/jquery.validate.min.js') ?>"></script>
 <script src="<?= site_url('assets/libs/jquery-validation/additional-methods.min.js') ?>"></script>
 
+<!-- DataTables  & Plugins -->
+<?php if (in_array($page, ['mpp', 'client'])) { ?>
+    <script src="<?= site_url('assets/libs/datatables/jquery.dataTables.min.js'); ?>"></script>
+    <script src="<?= site_url('assets/libs/datatables-bs4/js/dataTables.bootstrap4.min.js'); ?>"></script>
+    <script src="<?= site_url('assets/libs/datatables-responsive/js/dataTables.responsive.min.js'); ?>"></script>
+    <script src="<?= site_url('assets/libs/datatables-responsive/js/responsive.bootstrap4.min.js'); ?>"></script>
+    <script src="<?= site_url('assets/libs/datatables-buttons/js/dataTables.buttons.min.js'); ?>"></script>
+    <script src="<?= site_url('assets/libs/datatables-buttons/js/buttons.bootstrap4.min.js'); ?>"></script>
+    <script src="<?= site_url('assets/libs/datatables-buttons/js/buttons.html5.min.js'); ?>"></script>
+    <script src="<?= site_url('assets/libs/datatables-buttons/js/buttons.print.min.js'); ?>"></script>
+    <script src="<?= site_url('assets/libs/datatables-buttons/js/buttons.colVis.min.js'); ?>"></script>
+<?php } ?>
+
 <!-- Main JS -->
 <script src="<?= site_url('assets/js/main.js') ?>"></script>
+<!-- Page JS -->
+<script src="<?= site_url('assets/js/sso.js') ?>"></script>
 
 <?php if ($page == 'app') { ?>
     <!-- Moment Plugin Js -->
@@ -64,17 +79,27 @@
                 $(element).removeClass('is-invalid');
             }
         });
+
+        if (document.getElementById('tabelClient')) {
+            $("#tabelClient").DataTable({
+                "responsive": true, "lengthChange": false, "autoWidth": false,
+                "buttons": ["copy", "csv", "excel", "pdf", "print", "colvis"]
+            }).buttons().container().appendTo('#tabelClient_wrapper .col-md-6:eq(0)');
+        }
+
+        if (document.getElementById('tabelPetugasMPP')) {
+            $("#tabelPetugasMPP").DataTable({
+                "responsive": true, "lengthChange": false, "autoWidth": false,
+                "buttons": ["copy", "csv", "excel", "pdf", "print", "colvis"]
+            }).buttons().container().appendTo('#tabelPetugasMPP_wrapper .col-md-6:eq(0)');
+        }
     });
 
     $(document).on("click", "#hapus", function () {
         var id = $(this).data('id');
         $('#hapusPlh').attr('href', '<?= base_url() ?>hapus_plh/' + id);
     })
-</script>
 
-<!-- Page JS -->
-<script src="<?= site_url('assets/js/sso.js') ?>"></script>
-<script>
     var info = "<?= $this->session->flashdata('info') ?? ''; ?>";
     var pesan = "<?= $this->session->flashdata('pesan') ?>"
     if (info === '1') {

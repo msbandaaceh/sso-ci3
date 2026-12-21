@@ -34,7 +34,31 @@ class ModelUser extends CI_Model
     public function get_user_data($id)
     {
         $this->db->where('userid', $id);
-        return $this->db->select('*')->from('v_users')->get()->result();
+        return $this->db->select('*')->from('v_users')->get();
+    }
+
+    public function get_user_data_by_pegawai_id($id)
+    {
+        $this->db->where('pegawai_id', $id);
+        return $this->db->select('*')->from('v_users')->get();
+    }
+
+    public function get_data_user_by_jabatan_id($jabatan_id)
+    {
+        $this->db->where('jab_id', $jabatan_id);
+        $this->db->where('status_pegawai', '1');
+        return $this->db->select('*')->from('v_users')->get();
+    }
+
+    public function get_data_user_login($username)
+    {
+        try {
+            $this->db->where('block = 0');
+            $this->db->where('username', $username);
+            return $this->db->get('v_users');
+        } catch (Exception $e) {
+            return 0;
+        }
     }
 
     public function tambah_pengguna($data)
