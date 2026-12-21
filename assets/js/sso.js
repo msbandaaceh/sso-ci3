@@ -137,6 +137,37 @@ function BukaModalMPP(id) {
     });
 }
 
+function BukaModalClient(id) {
+    $.post('edit_client', {
+        id: id
+    }, function (response) {
+        var json = jQuery.parseJSON(response);
+        if (json.st == 1) {
+            $("#judul_").html("");
+            $("#id").val('');
+            $("#nama_app").val('');
+            $("#deskripsi").val('');
+            $("#domain").val('');
+            $("#status_").html('');
+
+            $("#judul_").append(json.judul);
+            $("#id").val(json.id);
+            $("#nama_app").val(json.nama_app);
+            $("#deskripsi").val(json.deskripsi);
+            $("#domain").val(json.domain);
+
+            $("#status_").append(json.status);
+            $("#uploadedIcon").attr("src", json.ikon);
+        } else if (json.st == 0) {
+            pesan('PERINGATAN', json.msg, '');
+            $('#table_pegawai').DataTable().ajax.reload();
+        }
+
+        $("#clientModal").modal('show');
+
+    });
+}
+
 function showLoaderSweetalert2(form) {
     Swal.fire({
         title: 'Memproses...',

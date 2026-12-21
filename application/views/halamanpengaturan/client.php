@@ -27,7 +27,8 @@
                         if ($plt != '1') {
                             ?>
                             <li class="nav-item">
-                                <a class="nav-link" href="<?= site_url('user'); ?>" data-loader><i class="bx bx-user-circle me-1"></i>
+                                <a class="nav-link" href="<?= site_url('user'); ?>" data-loader><i
+                                        class="bx bx-user-circle me-1"></i>
                                     Data User</a>
                             </li>
                         <?php }
@@ -44,7 +45,8 @@
                                 Pengaturan Aplikasi</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" href="<?= site_url('mpp'); ?>" data-loader><i class="bx bx-building me-1"></i>
+                            <a class="nav-link" href="<?= site_url('mpp'); ?>" data-loader><i
+                                    class="bx bx-building me-1"></i>
                                 Pengaturan MPP</a>
                         </li>
                         <li class="nav-item">
@@ -153,7 +155,8 @@
                 </div>
 
                 <div class="modal-footer">
-                    <a id="hapusClient" class="btn btn-danger" role="button"><span class="badge bg-danger">Hapus</span></a>
+                    <a id="hapusClient" class="btn btn-danger" role="button"><span
+                            class="badge bg-danger">Hapus</span></a>
                 </div>
             </form>
         </div>
@@ -175,21 +178,21 @@
                         <div class="col mb-3">
                             <label for="nama_app" class="form-label">NAMA APLIKASI</label><code> *</code>
                             <input type="text" name="nama_app" id="nama_app" class="form-control"
-                            placeholder="Masukkan Nama Aplikasi" autocomplete="off" />
+                                placeholder="Masukkan Nama Aplikasi" autocomplete="off" />
                         </div>
                     </div>
                     <div class="row g-2">
                         <div class="col mb-3">
                             <label for="deskripsi" class="form-label">DESKRIPSI APLIKASI</label><code> *</code>
                             <textarea name="deskripsi" id="deskripsi" class="form-control" rows="3"
-                            placeholder="Masukkan Deskripsi Aplikasi" autocomplete="off" />
+                                placeholder="Masukkan Deskripsi Aplikasi" autocomplete="off"></textarea>
                         </div>
                     </div>
                     <div class="row g-2">
                         <div class="col mb-3">
                             <label for="domain" class="form-label">NAMA DOMAIN APLIKASI</label><code> *</code>
                             <input type="text" name="domain" id="domain" class="form-control"
-                            placeholder="Masukkan Nama Domain Aplikasi" autocomplete="off" />
+                                placeholder="Masukkan Nama Domain Aplikasi" autocomplete="off" />
                         </div>
                     </div>
                     <div class="row g-2">
