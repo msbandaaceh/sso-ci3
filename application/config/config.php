@@ -78,7 +78,7 @@ $config['jwt_key'] = env('JWT_KEY');
 $config['jwt_issuer'] = env('JWT_ISSUER');
 $config['jwt_expire_time'] = env('JWT_EXPIRE_TIME');
 // Tier 2 — durasi token (detik): access pendek (revocable cepat), refresh panjang (rotasi).
-$config['jwt_access_expire']  = (int) env('JWT_ACCESS_EXPIRE', 1800);   // 15 menit
+$config['jwt_access_expire']  = (int) env('JWT_ACCESS_EXPIRE', 1800);   // 30 menit
 $config['jwt_refresh_expire'] = (int) env('JWT_REFRESH_EXPIRE', 86400 * 8); // 8 jam
 
 $config['api_key'] = env('API_KEY');

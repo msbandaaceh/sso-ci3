@@ -124,45 +124,6 @@ class ModelUtama extends CI_Model
         }
     }
 
-    public function get_data_client_app_by($kolom, $nilai)
-    {
-        try {
-            $this->db->where($kolom, $nilai);
-            return $this->db->get('ref_client_app');
-        } catch (Exception $e) {
-            return $e;
-        }
-    }
-
-    public function simpan_data_client($data)
-    {
-        $tabel = 'ref_client_app';
-        try {
-            $this->db->insert($tabel, $data);
-            $title = "Simpan Data Aplikasi Client <br />Update tabel <b>" . $tabel . "</b>[]";
-            $descrip = null;
-            $this->add_audittrail("INSERT", $title, $tabel, $descrip);
-            return 1;
-        } catch (Exception $e) {
-            return $e;
-        }
-    }
-
-    public function update_data_client($data, $seleksi)
-    {
-        $tabel = 'ref_client_app';
-        try {
-            $this->db->where('id', $seleksi);
-            $this->db->update($tabel, $data);
-            $title = "Pembaharuan Data <br />Update tabel <b>" . $tabel . "</b>[Pada kolom<b>" . $seleksi . "</b>]";
-            $descrip = null;
-            $this->add_audittrail("UPDATE", $title, $tabel, $descrip);
-            return 1;
-        } catch (Exception $e) {
-            return $e;
-        }
-    }
-
     public function get_data_petugas_mpp_by($kolom, $nilai)
     {
         try {
