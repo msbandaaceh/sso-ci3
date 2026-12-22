@@ -442,4 +442,19 @@ class Api extends CI_Controller
         http_response_code($code);
         echo json_encode($payload);
     }
+
+    public function get_ip()
+    {
+        $ip = $this->input->ip_address();
+
+        $response = [
+            'status' => true,
+            'ip'     => $ip
+        ];
+
+        return $this->output
+            ->set_status_header(200)
+            ->set_content_type('application/json')
+            ->set_output(json_encode($response));
+    }
 }
