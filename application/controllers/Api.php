@@ -20,6 +20,8 @@ class Api extends CI_Controller
     public function __construct()
     {
         parent::__construct();
+        $this->handle_cors();
+        
         $this->jwt_key = $this->config->item('jwt_key');
         $this->jwt_issuer = $this->config->item('jwt_issuer');
         $this->jwt_aud = $this->_sso_audience();
@@ -233,7 +235,7 @@ class Api extends CI_Controller
 
         $this->_respond(200, [
             'status' => 'success',
-            'access'  => $pair['access']['token'],
+            'access' => $pair['access']['token'],
             'refresh' => $pair['refresh']['token'],
             'expires_in' => (int) $this->config->item('jwt_access_expire'),
         ]);
@@ -247,45 +249,67 @@ class Api extends CI_Controller
     {
         $this->load->model('ModelSsoToken', 'sso_token');
 
-        $accessExp  = (int) $this->config->item('jwt_access_expire');
+        $accessExp = (int) $this->config->item('jwt_access_expire');
         $refreshExp = (int) $this->config->item('jwt_refresh_expire');
 
         $now = time();
         $family = $family_id ?: bin2hex(random_bytes(16));
 
         $accessPayload = [
-            'iss' => $this->jwt_issuer, 'sub' => (string) $userid,
-            'aud' => $this->jwt_aud, 'jti' => bin2hex(random_bytes(16)),
-            'iat' => $now, 'nbf' => $now, 'exp' => $now + $accessExp,
-            'userid' => $userid, 'status_plh' => $plh, 'status_plt' => $plt,
-            'typ' => 'access', 'fam' => $family,
+            'iss' => $this->jwt_issuer,
+            'sub' => (string) $userid,
+            'aud' => $this->jwt_aud,
+            'jti' => bin2hex(random_bytes(16)),
+            'iat' => $now,
+            'nbf' => $now,
+            'exp' => $now + $accessExp,
+            'userid' => $userid,
+            'status_plh' => $plh,
+            'status_plt' => $plt,
+            'typ' => 'access',
+            'fam' => $family,
         ];
         $refreshPayload = [
-            'iss' => $this->jwt_issuer, 'sub' => (string) $userid,
-            'aud' => $this->jwt_aud, 'jti' => bin2hex(random_bytes(16)),
-            'iat' => $now, 'nbf' => $now, 'exp' => $now + $refreshExp,
-            'userid' => $userid, 'status_plh' => $plh, 'status_plt' => $plt,
-            'typ' => 'refresh', 'fam' => $family,
+            'iss' => $this->jwt_issuer,
+            'sub' => (string) $userid,
+            'aud' => $this->jwt_aud,
+            'jti' => bin2hex(random_bytes(16)),
+            'iat' => $now,
+            'nbf' => $now,
+            'exp' => $now + $refreshExp,
+            'userid' => $userid,
+            'status_plh' => $plh,
+            'status_plt' => $plt,
+            'typ' => 'refresh',
+            'fam' => $family,
         ];
 
-        $accessToken  = JWT::encode($accessPayload, $this->jwt_key, 'HS256');
+        $accessToken = JWT::encode($accessPayload, $this->jwt_key, 'HS256');
         $refreshToken = JWT::encode($refreshPayload, $this->jwt_key, 'HS256');
 
         $this->sso_token->store([
-            'jti' => $accessPayload['jti'], 'userid' => $userid,
-            'token_type' => 'access', 'family_id' => $family,
-            'status_plh' => $plh, 'status_plt' => $plt,
-            'device' => null, 'expires_at' => date('Y-m-d H:i:s', $now + $accessExp),
+            'jti' => $accessPayload['jti'],
+            'userid' => $userid,
+            'token_type' => 'access',
+            'family_id' => $family,
+            'status_plh' => $plh,
+            'status_plt' => $plt,
+            'device' => null,
+            'expires_at' => date('Y-m-d H:i:s', $now + $accessExp),
         ]);
         $this->sso_token->store([
-            'jti' => $refreshPayload['jti'], 'userid' => $userid,
-            'token_type' => 'refresh', 'family_id' => $family,
-            'status_plh' => $plh, 'status_plt' => $plt,
-            'device' => null, 'expires_at' => date('Y-m-d H:i:s', $now + $refreshExp),
+            'jti' => $refreshPayload['jti'],
+            'userid' => $userid,
+            'token_type' => 'refresh',
+            'family_id' => $family,
+            'status_plh' => $plh,
+            'status_plt' => $plt,
+            'device' => null,
+            'expires_at' => date('Y-m-d H:i:s', $now + $refreshExp),
         ]);
 
         return [
-            'access'  => ['token' => $accessToken, 'jti' => $accessPayload['jti'], 'expires_at' => date('Y-m-d H:i:s', $now + $accessExp)],
+            'access' => ['token' => $accessToken, 'jti' => $accessPayload['jti'], 'expires_at' => date('Y-m-d H:i:s', $now + $accessExp)],
             'refresh' => ['token' => $refreshToken, 'jti' => $refreshPayload['jti'], 'family_id' => $family, 'expires_at' => date('Y-m-d H:i:s', $now + $refreshExp)],
         ];
     }
@@ -449,7 +473,7 @@ class Api extends CI_Controller
 
         $response = [
             'status' => true,
-            'ip'     => $ip
+            'ip' => $ip
         ];
 
         return $this->output
@@ -457,4 +481,54 @@ class Api extends CI_Controller
             ->set_content_type('application/json')
             ->set_output(json_encode($response));
     }
+
+    private function handle_cors()
+    {
+        $origin = $this->input->get_request_header('Origin');
+        $allowed_origins = $this->config->item('cors_allowed_origins');
+
+        if (!is_array($allowed_origins)) {
+            $allowed_origins = array();
+        }
+
+        $is_allowed = (
+            !empty($origin) &&
+            in_array($origin, $allowed_origins, true)
+        );
+
+        if ($is_allowed) {
+            $this->output->set_header(
+                'Access-Control-Allow-Origin: ' . $origin
+            );
+
+            $this->output->set_header('Vary: Origin');
+        }
+
+        // Tangani preflight request
+        if ($this->input->method(true) === 'OPTIONS') {
+
+            if (!$is_allowed) {
+                $this->output
+                    ->set_status_header(403)
+                    ->set_output('');
+
+                $this->output->_display();
+                exit;
+            }
+
+            $this->output
+                ->set_header(
+                    'Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS'
+                )
+                ->set_header(
+                    'Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With'
+                )
+                ->set_status_header(204)
+                ->set_output('');
+
+            $this->output->_display();
+            exit;
+        }
+    }
+
 }
