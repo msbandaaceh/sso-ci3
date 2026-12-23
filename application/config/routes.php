@@ -31,6 +31,7 @@ $route['simpan_jabatan'] = 'HalamanJabatan/simpan';
 $route['simpan_pangkat'] = 'HalamanPangkat/simpan';
 $route['simpan_user'] = 'HalamanUser/simpan';
 $route['simpan_lokasi'] = 'HalamanPengaturan/simpan_lokasi';
+$route['simpan_client'] = 'HalamanPengaturan/simpan_client';
 
 $route['pilih_role'] = 'HalamanLogin/pilih_role';
 $route['role_plh'] = 'HalamanLogin/role_plh';

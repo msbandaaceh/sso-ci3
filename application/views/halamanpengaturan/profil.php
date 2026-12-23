@@ -111,8 +111,6 @@
                             onsubmit="return showLoaderSweetalert2(this)" enctype="multipart/form-data">
                             <input hidden type="file" id="foto" name="foto" class="account-file-input"
                                 accept="image/png" <?php if ($this->session->userdata('status_plh') == '1') { ?>readonly<?php } ?> />
-                            <input hidden type="file" id="ttd" name="ttd" class="account-file-input"
-                                accept="image/png" />
                             <div class="row">
                                 <input class="form-control" type="hidden" id="id" name="id"
                                     value="<?= base64_encode($this->encryption->encrypt($id)) ?>" />

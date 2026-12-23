@@ -763,7 +763,8 @@ class HalamanPengaturan extends CI_Controller
     #   PENGATURAN PETUGAS MPP   #
     #                            #
 
-    public function get_client_data() {
+    public function get_client_data()
+    {
         $get_data = $this->utama->get_data('ref_client_app')->result();
         $client_data = [];
         foreach ($get_data as $row) {
@@ -801,7 +802,7 @@ class HalamanPengaturan extends CI_Controller
             $judul = "TAMBAH APLIKASI CLIENT";
             $stat = form_dropdown('status', $status_aktif, '', 'class="form-select" id="status"');
         } else {
-            $judul = "EDIT PETUGAS MPP";
+            $judul = "EDIT APLIKASI CLIENT";
             $query = $this->utama->get_data_client_app_by('id', $id);
             $nama_app = $query->row()->nama_app;
             $deskripsi = $query->row()->deskripsi;
@@ -825,6 +826,91 @@ class HalamanPengaturan extends CI_Controller
             )
         );
         return;
+    }
+
+    public function simpan_client()
+    {
+        $id = $this->encryption->decrypt(base64_decode($this->input->post('id')));
+        $nama_app = $this->input->post('nama_app');
+        $deskripsi = $this->input->post('deskripsi');
+        $domain = $this->input->post('domain');
+        $status = $this->input->post('status');
+        //die(var_dump($this->input->post('foto')));
+
+
+        # Konfigurasi untuk upload tanda tangan
+        $config['upload_path'] = 'assets/img/';
+        $config['allowed_types'] = 'png';
+        $config['max_size'] = 1024 * 5;
+        $config['encrypt_name'] = FALSE;
+
+        $this->load->library('upload');
+
+        $file_path = '';
+        if (!empty($_FILES['foto']['name'])) {
+            $this->upload->initialize($config);
+            if (!$this->upload->do_upload('foto')) {
+                $error = $this->upload->display_errors();
+                $this->session->set_flashdata(['info' => '3', 'pesan' => 'Gagal Upload Banner Aplikasi, ' . $error]);
+                redirect('client');
+                return;
+            } else {
+                $data = $this->upload->data();
+                $file_path = 'assets/img/' . $data['file_name'];
+
+                // Konversi ke WebP
+                $webp_path = 'assets/img/' . pathinfo($data['file_name'], PATHINFO_FILENAME) . '.webp';
+                $source_image = imagecreatefrompng($file_path);
+                imagewebp($source_image, $webp_path);
+                imagedestroy($source_image);
+                unlink($file_path);
+                $file_path = pathinfo($data['file_name'], PATHINFO_FILENAME) . '.webp';
+            }
+        }
+
+        if ($id == '-1') {
+            $data = [
+                'nama_app' => $nama_app,
+                'deskripsi' => $deskripsi,
+                'domain' => $domain,
+                'status' => $status,
+                'foto' => $file_path,
+                'created_by' => $this->session->userdata('fullname'),
+                'created_on' => date('Y-m-d H:i:s')
+            ];
+
+            $query = $this->utama->simpan_data_client($data);
+        } else {
+            $cekClient = $this->utama->get_data_client_app_by('id', $id);
+            if ($cekClient->num_rows() > 0) {
+                $data = [
+                    'nama_app' => $nama_app,
+                    'deskripsi' => $deskripsi,
+                    'domain' => $domain,
+                    'status' => $status,
+                    'foto' => $file_path ? $file_path : $cekClient->row()->foto,
+                    'modified_by' => $this->session->userdata('fullname'),
+                    'modified_on' => date('Y-m-d H:i:s')
+                ];
+            } else {
+                $this->session->set_flashdata('info', '3');
+                $this->session->set_flashdata('pesan', 'Gagal Perbarui Client, Client tidak ditemukan');
+                redirect('client');
+            }
+
+            $query = $this->utama->update_data_client($data, $id);
+        }
+
+        if ($query == 1) {
+            $this->session->set_flashdata('info', '1');
+            $this->session->set_flashdata('pesan', 'Client Berhasil di Perbarui');
+            redirect('client');
+        } else {
+            $this->session->set_flashdata('info', '3');
+            $this->session->set_flashdata('pesan', 'Gagal Simpan, ' . $query);
+            redirect('client');
+        }
+
     }
 
     public function generate_qrcode()

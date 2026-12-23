@@ -61,6 +61,12 @@
                 <div class="card mb-4">
                     <h5 class="card-header">Data Aplikasi Client SSO MS Banda Aceh</h5>
                     <div class="card-body">
+                        <div class="card-title d-flex align-items-right">
+                            <button type="button" class="btn btn-primary"
+                                onclick="BukaModalClient('<?php echo base64_encode($this->encryption->encrypt(-1)); ?>')"><i
+                                    class="bx bx-plus me-1"></i>Tambah
+                                Data</button>
+                        </div>
                         <table id="tabelClient" class="table table-bordered table-hover">
                             <thead>
                                 <tr>
@@ -166,7 +172,7 @@
     <div class="modal fade" id="clientModal" data-bs-backdrop="static">
         <div class="modal-dialog modal-lg">
             <form method="POST" id="formClientSSO" action="<?= site_url('simpan_client') ?>" class="modal-content"
-                onsubmit="return showLoaderSweetalert2(this)">
+                onsubmit="return showLoaderSweetalert2(this)" enctype="multipart/form-data">
                 <div class="modal-header">
                     <h5 class="modal-title" id="judul_"></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -236,3 +242,24 @@
 </div>
 <div class="layout-overlay layout-menu-toggle"></div>
 </div>
+
+<script>
+        // Fungsi untuk menampilkan preview gambar
+        function previewImage(input, imgElementId) {
+            const file = input.files[0];
+            const preview = document.getElementById(imgElementId);
+
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function (event) {
+                    preview.src = event.target.result; // Set src ke hasil pembacaan
+                }
+                reader.readAsDataURL(file); // Baca file sebagai URL data
+            }
+        }
+
+        // Event listener untuk foto pegawai
+        document.getElementById('ikon').addEventListener('change', function () {
+            previewImage(this, 'uploadedIcon'); // Menampilkan preview pada gambar pegawai
+        });
+    </script>
